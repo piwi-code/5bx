@@ -10,8 +10,10 @@ How the app interprets points that [DESIGN.md](DESIGN.md) leaves open.
 - **`skip` cardio means skipping rope.** "No cardio" is a separate choice.
 - **Cardio has no level of its own.** Its instructions follow the current chart.
 - **A finished session saves straight away** and opens the history, with no review step. Ending early offers save, discard or keep going.
-- **Targets are assumed hit.** Moving on from an exercise, by timer or by "Next slot", records its target unless another number was entered. This keeps interaction low mid-workout, and means a full guided session offers a level-up unless reps are corrected. Ending early leaves the unfinished exercises blank, with an "Add reps" button in the history.
-- **Time between exercises is a setting**, 30 seconds by default instead of the spec's 5, with at most 10 seconds before the first exercise. A default session with cardio lasts 13:10.
+- **Fixed reps, measured time.** Each exercise runs until "Done" is tapped. The clock counts down to the limit, then counts up. Pauses are left out of the time.
+- **Performance unlock:** all four exercises at target reps, each inside its own limit, in two sessions back to back. This replaces the spec's single session. Being quick on one exercise doesn't make up for another.
+- **Target reps are assumed** on "Done" unless another number was entered. Ending early leaves the unfinished exercises blank, with an "Add reps" button in the history.
+- **Time between exercises is a setting**, 30 seconds by default instead of the spec's 5, with at most 10 seconds before the first exercise.
 
 ## Exercise changes from the original spec
 

@@ -1,4 +1,4 @@
-import { CardioLog, Position, Reps, STRENGTH_SLOTS } from '../domain/models/types';
+import { CardioLog, Position, Reps, STRENGTH_SLOTS, Times } from '../domain/models/types';
 import { CARDIO_LABELS } from '../domain/catalog/program';
 
 export const positionLabel = (p: Position) => `Chart ${p.chartId}, Level ${p.level}`;
@@ -24,7 +24,14 @@ export const dayLabel = (day: string) =>
     year: 'numeric',
   });
 
+export const minSec = (total: number) =>
+  `${Math.floor(total / 60)}:${String(Math.round(total) % 60).padStart(2, '0')}`;
+
+/** Counts down to 0:00, then up as +0:01 once over the limit. */
 export function clock(ms: number): string {
-  const total = Math.ceil(ms / 1000);
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+  if (ms > -1000) return minSec(Math.max(0, Math.ceil(ms / 1000)));
+  return `+${minSec(Math.floor(-ms / 1000))}`;
 }
+
+export const timesLabel = (times: Times) =>
+  STRENGTH_SLOTS.map((slot) => (times[slot] === null ? '–' : minSec(times[slot]!))).join(' / ');

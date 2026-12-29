@@ -7,6 +7,8 @@ export interface Phase {
   kind: 'prep' | 'work';
   slot: SlotId;
   durationMs: number;
+  /** Runs past its limit until ended by hand, with remainingMs going negative. */
+  open?: boolean;
 }
 
 /** Plain data so it can be saved and restored. Times are epoch milliseconds. */
@@ -29,7 +31,12 @@ export function buildPhases(chart: Chart, withCardio: boolean, gapSec: number): 
       slot,
       durationMs: 1000 * (i === 0 ? Math.min(gapSec, MAX_LEAD_IN_SEC) : gapSec),
     },
-    { kind: 'work', slot, durationMs: chart.slots[slot].durationSec * 1000 },
+    {
+      kind: 'work',
+      slot,
+      durationMs: chart.slots[slot].durationSec * 1000,
+      open: slot !== '5',
+    },
   ]);
 }
 
@@ -59,7 +66,7 @@ function nextPhase(s: TimerState, startAt: number, running: boolean): TimerState
 /** Works from the clock, so a throttled or sleeping tab catches up correctly. */
 export function tick(s: TimerState, now: number): TimerState {
   let state = s;
-  while (state.endsAt !== null && now >= state.endsAt) {
+  while (state.endsAt !== null && now >= state.endsAt && !state.phases[state.index].open) {
     state = nextPhase({ ...state, remainingMs: 0 }, state.endsAt, true);
   }
   return state.endsAt === null ? state : { ...state, remainingMs: state.endsAt - now };

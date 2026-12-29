@@ -1,10 +1,5 @@
 import React, { useState } from 'react';
-import {
-  CardioLog,
-  CardioMode,
-  STRENGTH_SLOTS,
-  WorkoutSession,
-} from '../../domain/models/types';
+import { CardioLog, CardioMode, STRENGTH_SLOTS, WorkoutSession } from '../../domain/models/types';
 import { findChart } from '../../domain/catalog/program';
 import { localDay } from '../../domain/engine/dates';
 import { hasStrengthWork } from '../../domain/engine/progression';
@@ -12,13 +7,23 @@ import { useBackHandler } from '../backStack';
 import { CardioPicker } from '../components/CardioPicker';
 import { useDialog } from '../components/DialogProvider';
 import { RepInput } from '../components/RepInput';
+import { EMPTY_TIMES } from '../workout/draft';
 import { positionLabel } from '../format';
 
 type Metric = 'minutes' | 'km' | 'steps' | 'skips';
 const METRICS: Record<CardioMode, [Metric, string][]> = {
-  indoor: [['minutes', 'Minutes'], ['steps', 'Steps']],
-  run: [['minutes', 'Minutes'], ['km', 'Kilometres']],
-  skip: [['minutes', 'Active minutes'], ['skips', 'Skips']],
+  indoor: [
+    ['minutes', 'Minutes'],
+    ['steps', 'Steps'],
+  ],
+  run: [
+    ['minutes', 'Minutes'],
+    ['km', 'Kilometres'],
+  ],
+  skip: [
+    ['minutes', 'Active minutes'],
+    ['skips', 'Skips'],
+  ],
 };
 
 /** Quick Log and editing a past session. */
@@ -43,6 +48,18 @@ export const LogView: React.FC<{
       minutes: cardio?.minutes ?? chart.slots['5'].durationSec / 60,
     };
     patch({ cardio: next });
+  };
+
+  const times = session.times ?? EMPTY_TIMES;
+  const hasBlanks = STRENGTH_SLOTS.some((s) => session.reps[s] === null || times[s] === null);
+  const fillInTime = () => {
+    const reps = { ...session.reps };
+    const filled = { ...times };
+    for (const slot of STRENGTH_SLOTS) {
+      reps[slot] ??= chart.slots[slot].targets[session.level - 1];
+      filled[slot] ??= chart.slots[slot].durationSec;
+    }
+    patch({ reps, times: filled });
   };
 
   const ask = useDialog();
@@ -101,6 +118,11 @@ export const LogView: React.FC<{
       </label>
 
       <section className="card space-y-5">
+        {hasBlanks && (
+          <button className="btn-secondary w-full" onClick={fillInTime}>
+            Fill blanks: target reps, done in time
+          </button>
+        )}
         {STRENGTH_SLOTS.map((slot) => {
           const exercise = chart.slots[slot];
           return (
@@ -112,6 +134,29 @@ export const LogView: React.FC<{
                 value={session.reps[slot]}
                 onChange={(v) => setSession((s) => ({ ...s, reps: { ...s.reps, [slot]: v } }))}
               />
+              <label className="flex items-center gap-2 text-sm text-navy-200">
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  placeholder="–"
+                  aria-label={`Seconds taken: ${exercise.name}`}
+                  className="field !w-20 text-center tabular-nums"
+                  value={times[slot] ?? ''}
+                  onFocus={(e) => e.target.select()}
+                  onChange={(e) => {
+                    const seconds =
+                      e.target.value === ''
+                        ? null
+                        : Math.max(0, Math.round(Number(e.target.value)));
+                    setSession((s) => ({
+                      ...s,
+                      times: { ...EMPTY_TIMES, ...s.times, [slot]: seconds },
+                    }));
+                  }}
+                />
+                seconds (limit {exercise.durationSec})
+              </label>
             </div>
           );
         })}
@@ -136,7 +181,8 @@ export const LogView: React.FC<{
                     patch({
                       cardio: {
                         ...cardio,
-                        [key]: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value)),
+                        [key]:
+                          e.target.value === '' ? undefined : Math.max(0, Number(e.target.value)),
                       },
                     })
                   }

@@ -3,45 +3,54 @@ import { CHARTS } from '../catalog/program';
 import { buildPhases, isFinished, pause, resume, skip, startTimer, tick } from '../engine/timer';
 
 const start = (cardio = true) => startTimer(buildPhases(CHARTS[0], cardio, 5), 0);
+/** 5s gap, then the first exercise begins at 5000. */
+const working = (at: number) => tick(start(), at);
 
 describe('timer', () => {
-  it('runs 11 minutes of work plus five 5s prep gaps', () => {
-    expect(isFinished(tick(start(), 684_999))).toBe(false);
-    const done = tick(start(), 685_000);
-    expect(isFinished(done)).toBe(true);
-    expect(done.workedMs).toEqual({ '1': 120e3, '2': 60e3, '3': 60e3, '4': 60e3, '5': 360e3 });
+  it('runs past the limit until ended, recording the real time', () => {
+    const over = working(5000 + 135_000);
+    expect(over.index).toBe(1);
+    expect(over.remainingMs).toBe(-15_000);
+    const done = skip(over, 5000 + 135_000);
+    expect(done.phases[done.index]).toMatchObject({ kind: 'prep', slot: '2' });
+    expect(done.workedMs['1']).toBe(135_000);
   });
 
-  it('catches up across several phases after the tab sleeps', () => {
-    const s = tick(start(), 5000 + 120_000 + 5000 + 10_000);
-    expect(s.phases[s.index]).toMatchObject({ kind: 'work', slot: '2' });
-    expect(s.remainingMs).toBe(50_000);
+  it('records less than the limit when finished early', () => {
+    expect(skip(working(35_000), 35_000).workedMs['1']).toBe(30_000);
   });
 
-  it('holds its time while paused', () => {
-    const paused = pause(start(), 2000);
-    expect(tick(paused, 999_999).remainingMs).toBe(3000);
-    expect(resume(paused, 100_000).endsAt).toBe(103_000);
+  it('starts the next exercise by itself after the gap, even if the tab slept', () => {
+    const done = skip(working(35_000), 35_000);
+    const later = tick(done, 35_000 + 5000 + 20_000);
+    expect(later.phases[later.index]).toMatchObject({ kind: 'work', slot: '2' });
+    expect(later.remainingMs).toBe(40_000);
   });
 
-  it('skips to the next phase, recording time worked and staying paused', () => {
-    const working = tick(start(), 35_000);
-    const next = skip(working, 35_000);
-    expect(next.phases[next.index]).toMatchObject({ kind: 'prep', slot: '2' });
-    expect(next.workedMs['1']).toBe(30_000);
-    expect(skip(pause(working, 35_000), 40_000).endsAt).toBeNull();
+  it('leaves pauses out of the time, including when over the limit', () => {
+    const paused = pause(working(135_000), 135_000);
+    expect(tick(paused, 999_999).remainingMs).toBe(-10_000);
+    expect(skip(resume(paused, 500_000), 502_000).workedMs['1']).toBe(132_000);
   });
 
-  it('does not skip twice when a phase expires as skip is pressed', () => {
+  it('ends after the last exercise, and cardio ends by itself', () => {
+    const run = (cardio: boolean) => {
+      let s = start(cardio);
+      for (let i = 0; i < 8; i++) s = skip(s, 0);
+      return s;
+    };
+    expect(isFinished(run(false))).toBe(true);
+    const cardio = run(true);
+    expect(isFinished(tick(cardio, 5000 + 359_999))).toBe(false);
+    expect(isFinished(tick(cardio, 5000 + 360_000))).toBe(true);
+  });
+
+  it('does not skip twice when a gap expires as skip is pressed', () => {
     expect(skip(start(), 5000).index).toBe(1);
   });
 
   it('uses the chosen gap between slots, with a shorter lead-in', () => {
     const gaps = buildPhases(CHARTS[0], true, 30).filter((p) => p.kind === 'prep');
     expect(gaps.map((p) => p.durationMs)).toEqual([10e3, 30e3, 30e3, 30e3, 30e3]);
-  });
-
-  it('can leave cardio out', () => {
-    expect(isFinished(tick(start(false), 320_000))).toBe(true);
   });
 });

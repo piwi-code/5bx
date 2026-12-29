@@ -1,6 +1,7 @@
 import React from 'react';
 import { AppSettings, Position, WorkoutSession } from '../../domain/models/types';
 import {
+  IN_TIME_TO_UNLOCK,
   nextPosition,
   pendingOffers,
   STREAK_TO_UNLOCK,
@@ -24,7 +25,7 @@ export const LevelUpBanner: React.FC<{
       <h2 className="font-bold text-gold-400">Level Up Available</h2>
       <p className="mt-1 text-sm text-navy-200">
         {offers.includes('performance')
-          ? 'You hit all four targets in one session.'
+          ? `You finished all four exercises in time, ${IN_TIME_TO_UNLOCK} sessions in a row.`
           : progress.streak >= STREAK_TO_UNLOCK
             ? `You logged ${progress.streak} days in a row at this level.`
             : `You logged ${progress.count} sessions at this level.`}{' '}

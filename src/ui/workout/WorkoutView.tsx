@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pause, Play, SkipForward } from 'lucide-react';
+import { Check, Pause, Play, SkipForward } from 'lucide-react';
 import { SlotId, STRENGTH_SLOTS, StrengthSlot } from '../../domain/models/types';
 import { CARDIO_LABELS, findChart, SLOT_LABELS } from '../../domain/catalog/program';
 import { hasStrengthWork } from '../../domain/engine/progression';
@@ -8,7 +8,7 @@ import { useBackHandler } from '../backStack';
 import { useDialog } from '../components/DialogProvider';
 import { HowTo } from '../components/HowTo';
 import { RepInput } from '../components/RepInput';
-import { clock, positionLabel } from '../format';
+import { clock, minSec, positionLabel } from '../format';
 import { playCue, unlockAudio } from './cues';
 import { advance, draftToSession, saveDraft, WorkoutDraft } from './draft';
 import { useWakeLock } from './useWakeLock';
@@ -26,8 +26,19 @@ export const WorkoutView: React.FC<{
   const finished = isFinished(timer);
   const seconds = Math.ceil(timer.remainingMs / 1000);
   const phase = timer.phases[Math.min(timer.index, timer.phases.length - 1)];
+  const over = !!phase.open && timer.remainingMs <= 0;
   const updateTimer = (fn: (t: TimerState, now: number) => TimerState) =>
     setDraft((d) => advance(d, fn(d.timer, Date.now())));
+
+  // Done and Start now share a spot, so an accidental double tap must not trigger both.
+  const lastPress = useRef(0);
+  const next = () => {
+    const now = Date.now();
+    if (now - lastPress.current < 800) return;
+    lastPress.current = now;
+    unlockAudio();
+    updateTimer(skip);
+  };
 
   useWakeLock(running);
 
@@ -44,11 +55,18 @@ export const WorkoutView: React.FC<{
   useEffect(() => {
     if (lastIndex.current === timer.index) return;
     lastIndex.current = timer.index;
-    if (sound) playCue(!finished && phase.kind === 'work' ? 'start' : 'end');
+    if (!sound) return;
+    if (finished) playCue('end');
+    else playCue(phase.kind === 'work' ? 'start' : 'count');
   }, [timer.index]);
   useEffect(() => {
     if (sound && running && phase.kind === 'prep' && seconds <= 3 && seconds > 0) playCue('count');
   }, [seconds, timer.index]);
+
+  // Time limit reached; the exercise carries on.
+  useEffect(() => {
+    if (sound && running && over) playCue('end');
+  }, [over]);
 
   useEffect(() => {
     if (finished) onFinish(draft);
@@ -119,25 +137,36 @@ export const WorkoutView: React.FC<{
 
       <div className="text-center">
         <p className="text-sm font-semibold text-gold-400">
-          {!running ? 'Paused' : prep ? 'Get ready' : SLOT_LABELS[phase.slot]}
+          {!running
+            ? 'Paused'
+            : prep
+              ? 'Get ready'
+              : over
+                ? 'Over time, finish your reps'
+                : SLOT_LABELS[phase.slot]}
         </p>
         <h1 className="mt-1 text-2xl font-bold">{nameOf(phase.slot)}</h1>
         <p
           role="timer"
-          className={`my-2 text-8xl font-black tabular-nums ${prep ? 'text-gold-400' : 'text-white'}`}
+          className={`my-2 text-8xl font-black tabular-nums ${prep || over ? 'text-gold-400' : 'text-white'}`}
         >
           {clock(timer.remainingMs)}
         </p>
         {phase.slot !== '5' && (
           <p className="text-lg">
-            Target: <strong>{targetOf(phase.slot)} reps</strong>
+            <strong>{targetOf(phase.slot)} reps</strong> in{' '}
+            {minSec(chart.slots[phase.slot].durationSec)}
           </p>
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="space-y-3">
+        <button className="btn-primary w-full !min-h-[88px] !text-2xl" onClick={next}>
+          {prep ? <SkipForward className="h-7 w-7" /> : <Check className="h-7 w-7" />}
+          {prep ? 'Start now' : 'Done'}
+        </button>
         <button
-          className="btn-primary !min-h-[56px]"
+          className="btn-secondary w-full"
           onClick={() => {
             unlockAudio();
             updateTimer(running ? pause : resume);
@@ -145,10 +174,6 @@ export const WorkoutView: React.FC<{
         >
           {running ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
           {running ? 'Pause' : 'Resume'}
-        </button>
-        <button className="btn-secondary !min-h-[56px]" onClick={() => updateTimer(skip)}>
-          <SkipForward className="h-5 w-5" />
-          {prep ? 'Start now' : 'Next slot'}
         </button>
       </div>
 
@@ -161,7 +186,9 @@ export const WorkoutView: React.FC<{
         <section key={current} className="card space-y-3">
           <h2 className="text-sm font-semibold">Reps done</h2>
           {repInput(current, targetOf(current))}
-          <p className="text-xs text-navy-200">Only change this if you miss or beat the target.</p>
+          <p className="text-xs text-navy-200">
+            Only change this if you do more or fewer than the target.
+          </p>
         </section>
       )}
 
@@ -170,7 +197,13 @@ export const WorkoutView: React.FC<{
           <h2 className="text-sm font-semibold text-navy-200">Finished exercises</h2>
           {earlier.map((slot) => (
             <div key={slot} className="space-y-2">
-              <h3 className="text-sm">{nameOf(slot)}</h3>
+              <h3 className="flex justify-between gap-3 text-sm">
+                <span>{nameOf(slot)}</span>
+                <span className="shrink-0 text-navy-200">
+                  {minSec(Math.round((timer.workedMs[slot] ?? 0) / 1000))} of{' '}
+                  {minSec(chart.slots[slot].durationSec)}
+                </span>
+              </h3>
               {repInput(slot)}
             </div>
           ))}

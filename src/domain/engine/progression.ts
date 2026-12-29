@@ -9,6 +9,7 @@ import {
 import { CHARTS, findChart, isValidPosition, levelCount } from '../catalog/program';
 import { longestStreak } from './dates';
 
+export const IN_TIME_TO_UNLOCK = 2;
 export const STREAK_TO_UNLOCK = 7;
 export const SESSIONS_TO_UNLOCK = 14;
 
@@ -29,23 +30,26 @@ export function hasStrengthWork(s: Pick<WorkoutSession, 'reps'>): boolean {
   return STRENGTH_SLOTS.some((slot) => (s.reps[slot] ?? 0) > 0);
 }
 
-export function metTargets(s: WorkoutSession): boolean {
+/** All four exercises done to target reps, each inside its own time limit. */
+export function doneInTime(s: WorkoutSession): boolean {
   const chart = findChart(s.chartId);
-  return STRENGTH_SLOTS.every(
-    (slot) => (s.reps[slot] ?? 0) >= chart.slots[slot].targets[s.level - 1]
-  );
+  return STRENGTH_SLOTS.every((slot) => {
+    const { targets, durationSec } = chart.slots[slot];
+    return (
+      (s.reps[slot] ?? 0) >= targets[s.level - 1] && (s.times?.[slot] ?? Infinity) <= durationSec
+    );
+  });
 }
 
 export interface UnlockProgress {
+  /** Latest run of back-to-back sessions done in time. */
+  inTime: number;
   streak: number;
   count: number;
   triggers: UnlockTrigger[];
 }
 
-export function unlockProgress(
-  sessions: WorkoutSession[],
-  settings: AppSettings
-): UnlockProgress {
+export function unlockProgress(sessions: WorkoutSession[], settings: AppSettings): UnlockProgress {
   const atLevel = sessions.filter(
     (s) =>
       comparePositions(s, settings.position) === 0 &&
@@ -55,9 +59,18 @@ export function unlockProgress(
   const streak = longestStreak(atLevel.map((s) => s.date));
   const count = atLevel.length;
   const triggers: UnlockTrigger[] = [];
-  if (atLevel.some(metTargets)) triggers.push('performance');
+  // Once earned, a slower session afterwards doesn't take the offer away.
+  let inTime = 0;
+  let bestInTime = 0;
+  for (const s of [...atLevel].sort(
+    (a, b) => a.date.localeCompare(b.date) || a.loggedAt.localeCompare(b.loggedAt)
+  )) {
+    inTime = doneInTime(s) ? inTime + 1 : 0;
+    bestInTime = Math.max(bestInTime, inTime);
+  }
+  if (bestInTime >= IN_TIME_TO_UNLOCK) triggers.push('performance');
   if (streak >= STREAK_TO_UNLOCK || count >= SESSIONS_TO_UNLOCK) triggers.push('consistency');
-  return { streak, count, triggers };
+  return { inTime, streak, count, triggers };
 }
 
 /** Triggers to offer in the banner: met, not declined, and there is a level to go to. */

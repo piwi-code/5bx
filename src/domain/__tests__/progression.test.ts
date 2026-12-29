@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHARTS, DEFAULT_SETTINGS, levelCount } from '../catalog/program';
 import { currentStreak, longestStreak } from '../engine/dates';
 import {
-  metTargets,
+  doneInTime,
   moveTo,
   nextPosition,
   pendingOffers,
@@ -40,12 +40,28 @@ describe('positions', () => {
 });
 
 describe('unlocking', () => {
-  it('needs all four targets in one session', () => {
-    const hit = session(1, { reps: { '1': 6, '2': 6, '3': 8, '4': 6 } });
-    expect(metTargets(hit)).toBe(true);
-    expect(triggers([hit])).toEqual(['performance']);
-    expect(triggers([session(1, { reps: { '1': 6, '2': 6, '3': 7, '4': 99 } })])).toEqual([]);
-    expect(triggers([session(1, { reps: { '1': 6, '2': 6, '3': 8, '4': null } })])).toEqual([]);
+  const quick = (day: number, over: Partial<WorkoutSession> = {}) =>
+    session(day, {
+      reps: { '1': 6, '2': 6, '3': 8, '4': 6 },
+      times: { '1': 120, '2': 60, '3': 45, '4': 60 },
+      ...over,
+    });
+  const slow = (day: number) => quick(day, { times: { '1': 90, '2': 61, '3': 45, '4': 60 } });
+
+  it('counts a session as in time only when all four exercises are', () => {
+    expect(doneInTime(quick(1))).toBe(true);
+    expect(doneInTime(slow(1))).toBe(false);
+    expect(doneInTime(quick(1, { reps: { '1': 6, '2': 6, '3': 7, '4': 9 } }))).toBe(false);
+    expect(doneInTime(quick(1, { times: { '1': 90, '2': 50, '3': 45, '4': null } }))).toBe(false);
+    expect(doneInTime(quick(1, { times: undefined }))).toBe(false);
+  });
+
+  it('unlocks after two sessions in time back to back', () => {
+    expect(triggers([quick(1)])).toEqual([]);
+    expect(triggers([quick(1), slow(2), quick(3)])).toEqual([]);
+    expect(triggers([quick(3), quick(1)])).toEqual(['performance']);
+    expect(triggers([quick(1), quick(2), slow(3)])).toEqual(['performance']);
+    expect(unlockProgress([quick(1), quick(2), slow(3)], DEFAULT_SETTINGS).inTime).toBe(0);
   });
 
   it('unlocks on 7 consecutive days, not 6 or 7 with a gap', () => {
@@ -71,8 +87,8 @@ describe('unlocking', () => {
   it('hides a declined offer until a different trigger is met', () => {
     const settings = { ...DEFAULT_SETTINGS, dismissed: ['consistency' as const] };
     expect(pendingOffers(unlockProgress(days(7), settings), settings)).toEqual([]);
-    const hit = session(8, { reps: { '1': 9, '2': 9, '3': 9, '4': 9 } });
-    expect(pendingOffers(unlockProgress([...days(7), hit], settings), settings)).toEqual([
+    const all = [...days(7), quick(8), quick(9)];
+    expect(pendingOffers(unlockProgress(all, settings), settings)).toEqual([
       'performance',
     ]);
   });

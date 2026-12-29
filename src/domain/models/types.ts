@@ -42,6 +42,9 @@ export interface CardioLog {
 /** null means the slot was not done. */
 export type Reps = Record<StrengthSlot, number | null>;
 
+/** Seconds taken per exercise; null means not timed. */
+export type Times = Record<StrengthSlot, number | null>;
+
 export interface WorkoutSession extends Position {
   id: string;
   /** Local calendar day the workout was done, YYYY-MM-DD */
@@ -49,11 +52,13 @@ export interface WorkoutSession extends Position {
   /** ISO timestamp of when it was first saved */
   loggedAt: string;
   reps: Reps;
+  /** Missing on sessions logged before exercises were timed. */
+  times?: Times;
   cardio: CardioLog | null;
   notes?: string;
 }
 
-/** 'consistency' covers both the 7-day streak and the 14-session count. */
+/** 'performance' is finishing in time; 'consistency' covers both the 7-day streak and the 14-session count. */
 export type UnlockTrigger = 'performance' | 'consistency';
 
 export interface AppSettings {

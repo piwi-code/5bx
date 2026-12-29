@@ -11,6 +11,7 @@ import {
 import { CARDIO_LABELS, CHARTS, findChart } from '../../domain/catalog/program';
 import { localDay } from '../../domain/engine/dates';
 import {
+  IN_TIME_TO_UNLOCK,
   nextPosition,
   SESSIONS_TO_UNLOCK,
   STREAK_TO_UNLOCK,
@@ -82,8 +83,9 @@ export const TodayView: React.FC<{
         )}
         {next && (
           <p className="mt-2 text-sm text-navy-200">
-            {positionLabel(position)}: best streak {Math.min(progress.streak, STREAK_TO_UNLOCK)}/
-            {STREAK_TO_UNLOCK} days, {Math.min(progress.count, SESSIONS_TO_UNLOCK)}/
+            {positionLabel(position)}: {Math.min(progress.inTime, IN_TIME_TO_UNLOCK)}/
+            {IN_TIME_TO_UNLOCK} in time in a row, or {Math.min(progress.streak, STREAK_TO_UNLOCK)}/
+            {STREAK_TO_UNLOCK} days in a row, or {Math.min(progress.count, SESSIONS_TO_UNLOCK)}/
             {SESSIONS_TO_UNLOCK} sessions
           </p>
         )}
@@ -108,9 +110,7 @@ export const TodayView: React.FC<{
           <legend className="flex w-full items-center gap-3 py-3 text-sm">
             <span className="w-4 text-lg font-black text-gold-500">5</span>
             <span className="flex-1 font-semibold">Cardio, pick one (optional)</span>
-            <span className="shrink-0 text-navy-200">
-              {chart.slots['5'].durationSec / 60} min
-            </span>
+            <span className="shrink-0 text-navy-200">{chart.slots['5'].durationSec / 60} min</span>
           </legend>
           {[...CARDIO_MODES, null].map((mode) => (
             <label

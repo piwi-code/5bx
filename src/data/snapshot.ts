@@ -27,6 +27,8 @@ function isSession(s: WorkoutSession): boolean {
     isTimestamp(s.loggedAt) &&
     isValidPosition(s) &&
     STRENGTH_SLOTS.every((slot) => s.reps?.[slot] === null || isAmount(s.reps?.[slot])) &&
+    (s.times === undefined ||
+      STRENGTH_SLOTS.every((slot) => s.times?.[slot] === null || isAmount(s.times?.[slot]))) &&
     isCardio(s.cardio) &&
     (s.notes === undefined || typeof s.notes === 'string')
   );

@@ -12,6 +12,7 @@ const session = (id: string, date: string): WorkoutSession => ({
   chartId: 1,
   level: 2,
   reps: { '1': 8, '2': 8, '3': 10, '4': null },
+  times: { '1': 95, '2': 60, '3': 72, '4': null },
   cardio: { mode: 'run', minutes: 20, km: 3.5 },
 });
 const file = (over: object) =>
