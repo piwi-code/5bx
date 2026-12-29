@@ -13,8 +13,8 @@ export default defineConfig({
         name: '5BX Tracker',
         short_name: '5BX',
         description: 'Local-first tracker for the 5BX exercise plan',
-        theme_color: '#071329',
-        background_color: '#071329',
+        theme_color: '#040f2b',
+        background_color: '#040f2b',
         display: 'standalone',
         orientation: 'portrait',
         icons: [

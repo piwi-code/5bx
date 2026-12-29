@@ -56,11 +56,11 @@ export const SettingsView: React.FC = () => {
       <div className="mt-4 flex flex-wrap gap-3">
         <button
           onClick={handleExport}
-          className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-3 text-sm font-bold text-navy-950 hover:bg-orange-400"
+          className="inline-flex items-center gap-2 rounded-xl bg-gold-500 px-4 py-3 text-sm font-bold text-navy-950 hover:bg-gold-400"
         >
           <Download className="h-4 w-4" aria-hidden /> Export
         </button>
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-navy-700 px-4 py-3 text-sm font-bold focus-within:ring-2 focus-within:ring-orange-500 hover:bg-navy-800">
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-navy-700 px-4 py-3 text-sm font-bold focus-within:ring-2 focus-within:ring-gold-500 hover:bg-navy-800">
           <Upload className="h-4 w-4" aria-hidden /> Import
           <input
             type="file"
@@ -70,7 +70,7 @@ export const SettingsView: React.FC = () => {
           />
         </label>
       </div>
-      <p role="status" className="mt-4 text-sm text-orange-400">
+      <p role="status" className="mt-4 text-sm text-gold-400">
         {message}
       </p>
     </section>

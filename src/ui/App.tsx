@@ -21,7 +21,7 @@ export const App: React.FC = () => {
         <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
           <img src="./icon.svg" alt="" className="h-9 w-9 rounded-lg" />
           <h1 className="text-lg font-extrabold tracking-tight">
-            5<span className="text-orange-500">BX</span>
+            5<span className="text-gold-500">BX</span>
           </h1>
         </div>
       </header>
@@ -60,7 +60,7 @@ export const App: React.FC = () => {
               aria-current={page === id ? 'page' : undefined}
               className={`flex flex-col items-center gap-1 rounded-xl py-2 text-xs font-semibold transition ${
                 page === id
-                  ? 'bg-orange-500 text-navy-950'
+                  ? 'bg-gold-500 text-navy-950'
                   : 'text-navy-200 hover:bg-navy-800'
               }`}
             >

@@ -8,6 +8,6 @@ export const PlaceholderView: React.FC<{ title: string; description: string }> =
   <section className="card">
     <h2 className="text-xl font-bold">{title}</h2>
     <p className="mt-1 text-sm text-navy-200">{description}</p>
-    <p className="mt-4 text-sm font-semibold text-orange-400">Coming soon</p>
+    <p className="mt-4 text-sm font-semibold text-gold-400">Coming soon</p>
   </section>
 );

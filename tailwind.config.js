@@ -3,15 +3,19 @@ export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
-      // Dark blue surfaces; the accent is Tailwind's built-in orange.
+      // Very dark blue surfaces with a gold accent.
       colors: {
         navy: {
-          950: '#071329',
-          900: '#0c1d3d',
-          800: '#152c57',
-          700: '#234278',
+          950: '#040f2b',
+          900: '#0a1b42',
+          800: '#152d61',
+          700: '#264684',
           400: '#8ba6d3',
           200: '#c9d7ee',
+        },
+        gold: {
+          400: '#f0c75e',
+          500: '#dfa92b',
         },
       },
     },
