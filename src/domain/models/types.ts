@@ -8,6 +8,8 @@ export const CARDIO_MODES: CardioMode[] = ['indoor', 'run', 'skip'];
 
 export interface Exercise {
   name: string;
+  /** Fits a chart column heading. */
+  shortName: string;
   durationSec: number;
   description: string;
   /** Target total reps, one entry per level. */
