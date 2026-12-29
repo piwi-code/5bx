@@ -1,20 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pause, Play, SkipForward } from 'lucide-react';
-import { SlotId, StrengthSlot } from '../../domain/models/types';
+import { SlotId, STRENGTH_SLOTS, StrengthSlot } from '../../domain/models/types';
 import { CARDIO_LABELS, findChart, SLOT_LABELS } from '../../domain/catalog/program';
+import { hasStrengthWork } from '../../domain/engine/progression';
 import { isFinished, pause, resume, skip, tick, TimerState } from '../../domain/engine/timer';
+import { useBackHandler } from '../backStack';
+import { useDialog } from '../components/DialogProvider';
 import { HowTo } from '../components/HowTo';
 import { RepInput } from '../components/RepInput';
 import { clock, positionLabel } from '../format';
 import { playCue, unlockAudio } from './cues';
-import { saveDraft, WorkoutDraft } from './draft';
+import { draftToSession, saveDraft, WorkoutDraft } from './draft';
 import { useWakeLock } from './useWakeLock';
 
 export const WorkoutView: React.FC<{
   initial: WorkoutDraft;
   sound: boolean;
   onFinish: (draft: WorkoutDraft) => void;
-}> = ({ initial, sound, onFinish }) => {
+  onDiscard: () => void;
+}> = ({ initial, sound, onFinish, onDiscard }) => {
+  const ask = useDialog();
   const [draft, setDraft] = useState(initial);
   const { timer, reps, position, cardioMode } = draft;
   const running = timer.endsAt !== null;
@@ -48,6 +53,27 @@ export const WorkoutView: React.FC<{
   useEffect(() => {
     if (finished) onFinish(draft);
   }, [finished]);
+  const endSession = async () => {
+    // Finishing the current slot keeps the time already spent on it.
+    const paused = pause(timer, Date.now());
+    const skipped = skip(paused, Date.now());
+    const ended = { ...draft, timer: { ...skipped, index: skipped.phases.length, endsAt: null } };
+    updateTimer(pause);
+    const result = draftToSession(ended);
+    const worthSaving = hasStrengthWork(result) || result.cardio !== null;
+    const answer = await ask({
+      title: 'End this session?',
+      message: worthSaving ? undefined : 'Nothing has been recorded yet.',
+      actions: [
+        ...(worthSaving ? [{ label: 'Save and finish', value: 'save' as const }] : []),
+        { label: 'Discard session', value: 'discard' as const },
+      ],
+      dismissLabel: 'Keep going',
+    });
+    if (answer === 'save') onFinish(ended);
+    if (answer === 'discard') onDiscard();
+  };
+  useBackHandler(!finished, endSession);
   if (finished) return null;
 
   const chart = findChart(position.chartId);
@@ -58,18 +84,17 @@ export const WorkoutView: React.FC<{
   const targetOf = (slot: StrengthSlot) => chart.slots[slot].targets[position.level - 1];
 
   const prep = phase.kind === 'prep';
-  // During the gap, reps entered belong to the slot just finished.
-  const repSlot = (prep ? String(Number(phase.slot) - 1) : phase.slot) as SlotId | '0';
+  const current = !prep && phase.slot !== '5' ? phase.slot : null;
+  const earlier = STRENGTH_SLOTS.filter((slot) => slot < phase.slot).reverse();
+  const repInput = (slot: StrengthSlot) => (
+    <RepInput
+      label={nameOf(slot)}
+      target={targetOf(slot)}
+      value={reps[slot]}
+      onChange={(v) => setDraft((d) => ({ ...d, reps: { ...d.reps, [slot]: v } }))}
+    />
+  );
   const slots = timer.phases.filter((p) => p.kind === 'work').map((p) => p.slot);
-
-  const endSession = () => {
-    updateTimer(pause);
-    if (window.confirm('End this session now? You can review it before saving.')) {
-      // Finishing the current slot keeps the time already spent on it.
-      const ended = skip(pause(timer, Date.now()), Date.now());
-      onFinish({ ...draft, timer: { ...ended, index: ended.phases.length, endsAt: null } });
-    }
-  };
 
   return (
     <div className="mx-auto flex min-h-screen max-w-2xl flex-col gap-4 px-4 py-5">
@@ -130,17 +155,24 @@ export const WorkoutView: React.FC<{
         <HowTo key={phase.slot} text={describe(phase.slot)} />
       </div>
 
-      {repSlot !== '0' && repSlot !== '5' && (
-        <div className="card space-y-3">
-          <p className="text-sm font-semibold">Reps done: {nameOf(repSlot)}</p>
-          <RepInput
-            label={nameOf(repSlot)}
-            target={targetOf(repSlot)}
-            value={reps[repSlot]}
-            onChange={(v) => setDraft((d) => ({ ...d, reps: { ...d.reps, [repSlot]: v } }))}
-          />
-          <p className="text-xs text-navy-200">You can also fill this in at the end.</p>
-        </div>
+      {/* Keyed by slot so nothing carries over from one exercise to the next. */}
+      {current && (
+        <section key={current} className="card space-y-3">
+          <h2 className="text-sm font-semibold">Reps done</h2>
+          {repInput(current)}
+        </section>
+      )}
+
+      {earlier.length > 0 && (
+        <section className="space-y-4 border-t border-navy-800 pt-4">
+          <h2 className="text-sm font-semibold text-navy-200">Finished exercises</h2>
+          {earlier.map((slot) => (
+            <div key={slot} className="space-y-2">
+              <h3 className="text-sm">{nameOf(slot)}</h3>
+              {repInput(slot)}
+            </div>
+          ))}
+        </section>
       )}
     </div>
   );

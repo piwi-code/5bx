@@ -12,7 +12,6 @@ import { CARDIO_LABELS, CHARTS, findChart } from '../../domain/catalog/program';
 import { localDay } from '../../domain/engine/dates';
 import {
   nextPosition,
-  pendingOffers,
   SESSIONS_TO_UNLOCK,
   STREAK_TO_UNLOCK,
   unlockProgress,
@@ -25,44 +24,20 @@ export const TodayView: React.FC<{
   sessions: WorkoutSession[];
   onStart: () => void;
   onQuickLog: () => void;
-  onMove: (target: Position) => void;
-  onStay: () => void;
+  onSelectLevel: (target: Position) => void;
   onCardioMode: (mode: CardioMode | null) => void;
-}> = ({ settings, sessions, onStart, onQuickLog, onMove, onStay, onCardioMode }) => {
+}> = ({ settings, sessions, onStart, onQuickLog, onSelectLevel, onCardioMode }) => {
   const { position, cardioMode } = settings;
   const [viewedId, setViewedId] = useState(position.chartId);
   useEffect(() => setViewedId(position.chartId), [position.chartId]);
 
   const chart = findChart(viewedId);
   const progress = unlockProgress(sessions, settings);
-  const offers = pendingOffers(progress, settings);
   const next = nextPosition(position);
   const doneToday = sessions.some((s) => s.date === localDay());
 
   return (
     <div className="space-y-6">
-      {offers.length > 0 && next && (
-        <section className="rounded-xl border border-gold-500 p-4">
-          <h2 className="font-bold text-gold-400">Level Up Available</h2>
-          <p className="mt-1 text-sm text-navy-200">
-            {offers.includes('performance')
-              ? 'You hit all four targets in one session.'
-              : progress.streak >= STREAK_TO_UNLOCK
-                ? `You logged ${progress.streak} days in a row at this level.`
-                : `You logged ${progress.count} sessions at this level.`}{' '}
-            Next is {positionLabel(next)}.
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button className="btn-primary" onClick={() => onMove(next)}>
-              Advance Now
-            </button>
-            <button className="btn-secondary" onClick={onStay}>
-              Stay at Current Level
-            </button>
-          </div>
-        </section>
-      )}
-
       <section>
         <div className="mb-4 flex items-end justify-between gap-3">
           <div>
@@ -83,11 +58,11 @@ export const TodayView: React.FC<{
             ))}
           </div>
         </div>
-        <ChartTable chart={chart} settings={settings} onMove={onMove} />
+        <ChartTable chart={chart} position={position} onSelect={onSelectLevel} />
         <p className="mt-2 text-xs text-navy-200">
           {viewedId === position.chartId
-            ? 'Target reps. Tap an underlined level to move to it.'
-            : `Looking ahead or back. You are on ${positionLabel(position)}.`}
+            ? 'Target reps. Tap any row to move to that level.'
+            : `You are on ${positionLabel(position)}. Tap any row to move there.`}
         </p>
       </section>
 

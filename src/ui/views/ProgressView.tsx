@@ -1,13 +1,15 @@
 import React from 'react';
-import { WorkoutSession } from '../../domain/models/types';
+import { STRENGTH_SLOTS, WorkoutSession } from '../../domain/models/types';
 import { currentStreak, dayNumber, localDay } from '../../domain/engine/dates';
 import { hasStrengthWork, metTargets } from '../../domain/engine/progression';
 import { cardioLabel, dayLabel, positionLabel, repsLabel } from '../format';
 
 export const ProgressView: React.FC<{
   sessions: WorkoutSession[];
+  /** Session just finished, whose blank reps should be pointed out. */
+  justSavedId: string | null;
   onEdit: (session: WorkoutSession) => void;
-}> = ({ sessions, onEdit }) => {
+}> = ({ sessions, justSavedId, onEdit }) => {
   const today = localDay();
   const days = sessions.map((s) => s.date);
   const logged = new Set(days.map(dayNumber));
@@ -38,7 +40,9 @@ export const ProgressView: React.FC<{
               <span
                 key={d}
                 className={`flex h-8 items-center justify-center rounded-md text-xs tabular-nums ${
-                  logged.has(d) ? 'bg-gold-500 font-bold text-navy-950' : 'bg-navy-800 text-navy-200'
+                  logged.has(d)
+                    ? 'bg-gold-500 font-bold text-navy-950'
+                    : 'bg-navy-800 text-navy-200'
                 }`}
               >
                 {new Date(d * 86_400_000).getUTCDate()}
@@ -54,29 +58,33 @@ export const ProgressView: React.FC<{
           <p className="mt-1 text-sm text-navy-200">Sessions you log will be listed here.</p>
         )}
         <ul className="divide-y divide-navy-800">
-          {sessions.map((s) => (
-            <li key={s.id} className="flex items-start justify-between gap-3 py-3">
-              <div className="min-w-0 text-sm text-navy-200">
-                <p className="font-semibold text-white">{dayLabel(s.date)}</p>
-                <p>{positionLabel(s)}</p>
-                {hasStrengthWork(s) && (
-                  <p>
-                    Reps {repsLabel(s.reps)}
-                    {metTargets(s) && <span className="text-gold-400"> (targets met)</span>}
-                  </p>
-                )}
-                {s.cardio && <p>{cardioLabel(s.cardio)}</p>}
-                {s.notes && <p className="mt-1 break-words italic">{s.notes}</p>}
-              </div>
-              <button
-                className="btn-secondary shrink-0"
-                aria-label={`Edit session from ${dayLabel(s.date)}`}
-                onClick={() => onEdit(s)}
-              >
-                Edit
-              </button>
-            </li>
-          ))}
+          {sessions.map((s) => {
+            const incomplete =
+              s.id === justSavedId && STRENGTH_SLOTS.some((slot) => s.reps[slot] === null);
+            return (
+              <li key={s.id} className="flex items-start justify-between gap-3 py-3">
+                <div className="min-w-0 text-sm text-navy-200">
+                  <p className="font-semibold text-white">{dayLabel(s.date)}</p>
+                  <p>{positionLabel(s)}</p>
+                  {(hasStrengthWork(s) || incomplete) && (
+                    <p>
+                      Reps {repsLabel(s.reps)}
+                      {metTargets(s) && <span className="text-gold-400"> (targets met)</span>}
+                    </p>
+                  )}
+                  {s.cardio && <p>{cardioLabel(s.cardio)}</p>}
+                  {s.notes && <p className="mt-1 break-words italic">{s.notes}</p>}
+                </div>
+                <button
+                  className={`${incomplete ? 'btn-primary' : 'btn-secondary'} shrink-0`}
+                  aria-label={`${incomplete ? 'Add reps' : 'Edit'}: session from ${dayLabel(s.date)}`}
+                  onClick={() => onEdit(s)}
+                >
+                  {incomplete ? 'Add reps' : 'Edit'}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </section>
     </div>

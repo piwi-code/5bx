@@ -61,7 +61,6 @@ export interface AppSettings {
   position: Position;
   /** ISO timestamp of arriving at this level; earlier sessions don't count towards unlocking. */
   levelSince: string;
-  highest: Position;
   /** Unlock offers answered with "Stay at Current Level". */
   dismissed: UnlockTrigger[];
   cardioMode: CardioMode | null;

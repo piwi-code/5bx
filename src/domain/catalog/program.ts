@@ -22,7 +22,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   id: 'default',
   position: { chartId: 1, level: 1 },
   levelSince: '1970-01-01T00:00:00.000Z',
-  highest: { chartId: 1, level: 1 },
   dismissed: [],
   cardioMode: 'indoor',
   sound: true,

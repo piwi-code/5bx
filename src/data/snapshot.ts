@@ -37,7 +37,6 @@ function isSettings(s: AppSettings | null | undefined): boolean {
   return (
     s?.id === 'default' &&
     isValidPosition(s.position) &&
-    isValidPosition(s.highest) &&
     isTimestamp(s.levelSince) &&
     Array.isArray(s.dismissed) &&
     (s.cardioMode === null || CARDIO_MODES.includes(s.cardioMode)) &&

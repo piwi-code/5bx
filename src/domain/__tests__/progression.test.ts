@@ -2,12 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { CHARTS, DEFAULT_SETTINGS, levelCount } from '../catalog/program';
 import { currentStreak, longestStreak } from '../engine/dates';
 import {
-  canMoveTo,
   metTargets,
   moveTo,
   nextPosition,
   pendingOffers,
-  previousPosition,
   unlockProgress,
 } from '../engine/progression';
 import { STRENGTH_SLOTS, WorkoutSession } from '../models/types';
@@ -35,11 +33,9 @@ describe('catalog', () => {
 });
 
 describe('positions', () => {
-  it('crosses chart boundaries and stops at both ends', () => {
+  it('crosses chart boundaries and stops at the end', () => {
     expect(nextPosition({ chartId: 1, level: 8 })).toEqual({ chartId: 2, level: 1 });
-    expect(previousPosition({ chartId: 2, level: 1 })).toEqual({ chartId: 1, level: 8 });
     expect(nextPosition({ chartId: 3, level: 8 })).toBeNull();
-    expect(previousPosition({ chartId: 1, level: 1 })).toBeNull();
   });
 });
 
@@ -84,16 +80,16 @@ describe('unlocking', () => {
 
 describe('moving', () => {
   const now = new Date('2026-03-10T00:00:00Z');
-  it('allows one step up or anywhere reached, and remembers the highest', () => {
-    expect(canMoveTo({ chartId: 1, level: 3 }, DEFAULT_SETTINGS)).toBe(false);
-    const l2 = moveTo({ chartId: 1, level: 2 }, { ...DEFAULT_SETTINGS, dismissed: ['performance'] }, now);
-    const l3 = moveTo({ chartId: 1, level: 3 }, l2, now);
-    const back = moveTo({ chartId: 1, level: 1 }, l3, now);
-    expect(l2.dismissed).toEqual([]);
-    expect(back.highest).toEqual({ chartId: 1, level: 3 });
-    expect(back.levelSince).toBe(now.toISOString());
-    expect(canMoveTo({ chartId: 1, level: 3 }, back)).toBe(true);
-    expect(canMoveTo({ chartId: 1, level: 4 }, back)).toBe(false);
+  it('jumps to any level, restarting its counts and offers', () => {
+    const before = { ...DEFAULT_SETTINGS, dismissed: ['performance' as const] };
+    const jumped = moveTo({ chartId: 3, level: 5 }, before, now);
+    expect(jumped.position).toEqual({ chartId: 3, level: 5 });
+    expect(jumped.levelSince).toBe(now.toISOString());
+    expect(jumped.dismissed).toEqual([]);
+  });
+  it('ignores the current level and levels that do not exist', () => {
+    expect(moveTo({ chartId: 1, level: 1 }, DEFAULT_SETTINGS, now)).toBe(DEFAULT_SETTINGS);
+    expect(moveTo({ chartId: 1, level: 9 }, DEFAULT_SETTINGS, now)).toBe(DEFAULT_SETTINGS);
   });
 });
 

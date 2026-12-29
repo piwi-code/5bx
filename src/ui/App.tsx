@@ -1,9 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { BookOpen, Settings, Timer, TrendingUp } from 'lucide-react';
-import { AppSettings, WorkoutSession } from '../domain/models/types';
+import { AppSettings, Position, WorkoutSession } from '../domain/models/types';
 import { DEFAULT_SETTINGS } from '../domain/catalog/program';
 import { moveTo, unlockProgress } from '../domain/engine/progression';
 import { useWorkoutRepository } from '../data/context/RepositoryContext';
+import { useBackHandler } from './backStack';
+import { useDialog } from './components/DialogProvider';
+import { LevelUpBanner } from './components/LevelUpBanner';
+import { positionLabel } from './format';
 import { GuideView } from './views/GuideView';
 import { LogView } from './views/LogView';
 import { ProgressView } from './views/ProgressView';
@@ -29,15 +33,15 @@ const PAGES = [
 
 type PageId = (typeof PAGES)[number]['id'];
 
-/** Full-screen steps that cover the tabs. */
+/** Full-screen steps that cover the tabs. Log source 'workout' is only for a failed save. */
 type Activity =
   | { kind: 'workout'; draft: WorkoutDraft }
   | { kind: 'log'; source: 'workout' | 'quick' | 'edit'; session: WorkoutSession };
 
-const LOG_COPY = {
-  workout: { title: 'Review session', cancel: 'Discard' },
-  quick: { title: 'Quick log', cancel: 'Cancel' },
-  edit: { title: 'Edit session', cancel: 'Cancel' },
+const LOG_TITLES = {
+  workout: 'Save session',
+  quick: 'Quick log',
+  edit: 'Edit session',
 };
 
 export const App: React.FC = () => {
@@ -45,6 +49,8 @@ export const App: React.FC = () => {
   const [page, setPage] = useState<PageId>('TODAY');
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [sessions, setSessions] = useState<WorkoutSession[]>([]);
+  const ask = useDialog();
+  const [justSavedId, setJustSavedId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [activity, setActivity] = useState<Activity | null>(() => {
     const draft = loadDraft();
@@ -62,13 +68,15 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     reload().catch(() =>
-      setError('Could not open storage in this browser. Private browsing can cause this.')
+      setError('Could not open storage in this browser. Private browsing can cause this.'),
     );
   }, []);
   // Braces matter: newer browsers return a promise from scrollTo, which React would call as a cleanup.
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [page, activity]);
+
+  useBackHandler(page !== 'TODAY', () => setPage('TODAY'));
 
   if (!settings) {
     return <p className="p-6 text-sm text-navy-200">{error || 'Loading…'}</p>;
@@ -92,18 +100,47 @@ export const App: React.FC = () => {
     setSessions(await repo.getSessions());
     // Ask the browser not to evict the data when space runs low.
     void navigator.storage?.persist?.();
+    setPage('PROGRESS');
     closeActivity();
   };
 
   const deleteSession = async (id: string) => {
-    if (!window.confirm('Delete this session? This cannot be undone.')) return;
+    const answer = await ask({
+      title: 'Delete this session?',
+      message: 'This cannot be undone.',
+      actions: [{ label: 'Delete', value: 'delete' }],
+      dismissLabel: 'Keep it',
+    });
+    if (!answer) return;
     try {
       await repo.deleteSession(id);
       setSessions(await repo.getSessions());
       closeActivity();
     } catch {
-      window.alert('Could not delete the session.');
+      closeActivity();
+      setError('Could not delete the session.');
     }
+  };
+
+  const finishWorkout = async (draft: WorkoutDraft) => {
+    saveDraft(draft);
+    const session = draftToSession(draft);
+    try {
+      await saveSession(session);
+      setJustSavedId(session.id);
+    } catch {
+      setActivity({ kind: 'log', source: 'workout', session });
+    }
+  };
+
+  const selectLevel = async (target: Position) => {
+    const answer = await ask({
+      title: `Move to ${positionLabel(target)}?`,
+      message: 'Your streak and session count towards the next level restart.',
+      actions: [{ label: 'Move', value: 'move' }],
+      dismissLabel: 'Cancel',
+    });
+    if (answer) updateSettings(moveTo(target, settings));
   };
 
   if (activity?.kind === 'workout') {
@@ -111,10 +148,8 @@ export const App: React.FC = () => {
       <WorkoutView
         initial={activity.draft}
         sound={settings.sound}
-        onFinish={(draft) => {
-          saveDraft(draft);
-          setActivity({ kind: 'log', source: 'workout', session: draftToSession(draft) });
-        }}
+        onFinish={finishWorkout}
+        onDiscard={closeActivity}
       />
     );
   }
@@ -123,13 +158,13 @@ export const App: React.FC = () => {
     const { source, session } = activity;
     return (
       <LogView
-        title={LOG_COPY[source].title}
-        cancelLabel={LOG_COPY[source].cancel}
+        title={LOG_TITLES[source]}
+        initialError={
+          source === 'workout' ? 'Could not save on this device. Try saving again.' : undefined
+        }
         initial={session}
         onSave={saveSession}
-        onCancel={() => {
-          if (source !== 'workout' || window.confirm('Discard this session?')) closeActivity();
-        }}
+        onCancel={closeActivity}
         onDelete={source === 'edit' ? () => deleteSession(session.id) : undefined}
       />
     );
@@ -152,6 +187,19 @@ export const App: React.FC = () => {
             {error}
           </p>
         )}
+        {(page === 'TODAY' || page === 'PROGRESS') && (
+          <LevelUpBanner
+            settings={settings}
+            sessions={sessions}
+            onMove={(target) => updateSettings(moveTo(target, settings))}
+            onStay={() =>
+              updateSettings({
+                ...settings,
+                dismissed: unlockProgress(sessions, settings).triggers,
+              })
+            }
+          />
+        )}
         {page === 'TODAY' && (
           <TodayView
             settings={settings}
@@ -170,19 +218,14 @@ export const App: React.FC = () => {
                 session: emptySession(settings.position),
               })
             }
-            onMove={(target) => updateSettings(moveTo(target, settings))}
-            onStay={() =>
-              updateSettings({
-                ...settings,
-                dismissed: unlockProgress(sessions, settings).triggers,
-              })
-            }
+            onSelectLevel={selectLevel}
             onCardioMode={(cardioMode) => updateSettings({ ...settings, cardioMode })}
           />
         )}
         {page === 'PROGRESS' && (
           <ProgressView
             sessions={sessions}
+            justSavedId={justSavedId}
             onEdit={(session) => setActivity({ kind: 'log', source: 'edit', session })}
           />
         )}

@@ -1,6 +1,8 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  // Stops buttons staying highlighted after a tap on touch screens.
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
       // Very dark blue surfaces with a gold accent.

@@ -24,13 +24,6 @@ export function nextPosition(p: Position, charts: Chart[] = CHARTS): Position | 
   return charts[i + 1] ? { chartId: charts[i + 1].chartId, level: 1 } : null;
 }
 
-export function previousPosition(p: Position, charts: Chart[] = CHARTS): Position | null {
-  if (p.level > 1) return { chartId: p.chartId, level: p.level - 1 };
-  const i = charts.findIndex((c) => c.chartId === p.chartId);
-  const prev = charts[i - 1];
-  return prev ? { chartId: prev.chartId, level: levelCount(prev) } : null;
-}
-
 /** Any strength slot done. Cardio-only sessions never count towards a level. */
 export function hasStrengthWork(s: Pick<WorkoutSession, 'reps'>): boolean {
   return STRENGTH_SLOTS.some((slot) => (s.reps[slot] ?? 0) > 0);
@@ -73,25 +66,15 @@ export function pendingOffers(progress: UnlockProgress, settings: AppSettings): 
   return progress.triggers.filter((t) => !settings.dismissed.includes(t));
 }
 
-/** One step up is always allowed; otherwise anywhere already reached. */
-export function canMoveTo(target: Position, settings: AppSettings): boolean {
-  if (!isValidPosition(target)) return false;
-  const next = nextPosition(settings.position);
-  return (
-    comparePositions(target, settings.highest) <= 0 ||
-    (!!next && comparePositions(target, next) === 0)
-  );
-}
-
+/** Any level can be chosen at any time. */
 export function moveTo(target: Position, settings: AppSettings, now = new Date()): AppSettings {
-  if (!canMoveTo(target, settings) || comparePositions(target, settings.position) === 0) {
+  if (!isValidPosition(target) || comparePositions(target, settings.position) === 0) {
     return settings;
   }
   return {
     ...settings,
     position: { chartId: target.chartId, level: target.level },
     levelSince: now.toISOString(),
-    highest: comparePositions(target, settings.highest) > 0 ? target : settings.highest,
     dismissed: [],
   };
 }

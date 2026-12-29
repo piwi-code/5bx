@@ -8,7 +8,9 @@ import {
 import { findChart } from '../../domain/catalog/program';
 import { localDay } from '../../domain/engine/dates';
 import { hasStrengthWork } from '../../domain/engine/progression';
+import { useBackHandler } from '../backStack';
 import { CardioPicker } from '../components/CardioPicker';
+import { useDialog } from '../components/DialogProvider';
 import { RepInput } from '../components/RepInput';
 import { positionLabel } from '../format';
 
@@ -19,17 +21,17 @@ const METRICS: Record<CardioMode, [Metric, string][]> = {
   skip: [['minutes', 'Active minutes'], ['skips', 'Skips']],
 };
 
-/** Quick Log, end-of-session review and editing a past session. */
+/** Quick Log and editing a past session. */
 export const LogView: React.FC<{
   title: string;
   initial: WorkoutSession;
-  cancelLabel: string;
+  initialError?: string;
   onSave: (session: WorkoutSession) => Promise<void>;
   onCancel: () => void;
   onDelete?: () => void;
-}> = ({ title, initial, cancelLabel, onSave, onCancel, onDelete }) => {
+}> = ({ title, initial, initialError = '', onSave, onCancel, onDelete }) => {
   const [session, setSession] = useState(initial);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(initialError);
   const [saving, setSaving] = useState(false);
   const chart = findChart(session.chartId);
   const { cardio } = session;
@@ -42,6 +44,20 @@ export const LogView: React.FC<{
     };
     patch({ cardio: next });
   };
+
+  const ask = useDialog();
+  const cancel = async () => {
+    const changed = JSON.stringify(session) !== JSON.stringify(initial) || initialError !== '';
+    const discard =
+      !changed ||
+      (await ask({
+        title: 'Discard your changes?',
+        actions: [{ label: 'Discard', value: 'discard' }],
+        dismissLabel: 'Keep editing',
+      }));
+    if (discard) onCancel();
+  };
+  useBackHandler(true, cancel);
 
   const save = async () => {
     const cardioDone = !!cardio && METRICS[cardio.mode].some(([key]) => (cardio[key] ?? 0) > 0);
@@ -62,10 +78,15 @@ export const LogView: React.FC<{
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4 px-4 py-5">
-      <div>
-        <h1 className="text-2xl font-bold">{title}</h1>
-        <p className="text-sm text-navy-200">{positionLabel(session)}</p>
+    <div className="mx-auto max-w-2xl space-y-4 px-4 pb-5">
+      <div className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-3 border-b border-navy-800 bg-navy-950 px-4 py-3">
+        <div>
+          <h1 className="text-xl font-bold">{title}</h1>
+          <p className="text-sm text-navy-200">{positionLabel(session)}</p>
+        </div>
+        <button className="btn-secondary" onClick={cancel}>
+          Cancel
+        </button>
       </div>
 
       <label className="card block space-y-2 text-sm font-semibold">
@@ -140,8 +161,8 @@ export const LogView: React.FC<{
         {error}
       </p>
       <div className="grid grid-cols-2 gap-3">
-        <button className="btn-secondary" onClick={onCancel}>
-          {cancelLabel}
+        <button className="btn-secondary" onClick={cancel}>
+          Cancel
         </button>
         <button className="btn-primary" disabled={saving} onClick={save}>
           Save session

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Download, Upload } from 'lucide-react';
 import { AppSettings } from '../../domain/models/types';
 import { useWorkoutRepository } from '../../data/context/RepositoryContext';
+import { useDialog } from '../components/DialogProvider';
 import { parseSnapshot } from '../../data/snapshot';
 
 export const SettingsView: React.FC<{
@@ -10,6 +11,7 @@ export const SettingsView: React.FC<{
   onImported: () => Promise<void>;
 }> = ({ settings, onSettings, onImported }) => {
   const repo = useWorkoutRepository();
+  const ask = useDialog();
   const [message, setMessage] = useState('');
 
   const handleExport = async () => {
@@ -36,11 +38,13 @@ export const SettingsView: React.FC<{
     try {
       const snapshot = parseSnapshot(await file.text());
       const count = snapshot.sessions.length;
-      if (
-        window.confirm(
-          `Replace all 5BX data on this device with this backup (sessions: ${count})?`
-        )
-      ) {
+      const answer = await ask({
+        title: 'Restore this backup?',
+        message: `It replaces all 5BX data on this device. Sessions in the backup: ${count}.`,
+        actions: [{ label: 'Restore', value: 'restore' }],
+        dismissLabel: 'Cancel',
+      });
+      if (answer) {
         await repo.importSnapshot(snapshot);
         await onImported();
         setMessage(`Backup restored (sessions: ${count}).`);

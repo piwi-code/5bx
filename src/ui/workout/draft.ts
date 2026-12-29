@@ -5,6 +5,8 @@ import { buildPhases, startTimer, TimerState } from '../../domain/engine/timer';
 
 /** A guided session in progress. Kept in localStorage so a reload doesn't lose it. */
 export interface WorkoutDraft {
+  /** Becomes the session's id, so saving twice can't create a duplicate. */
+  id: string;
   date: string;
   position: Position;
   cardioMode: CardioMode | null;
@@ -17,6 +19,7 @@ export const EMPTY_REPS: Reps = { '1': null, '2': null, '3': null, '4': null };
 
 export function newDraft(position: Position, cardioMode: CardioMode | null): WorkoutDraft {
   return {
+    id: crypto.randomUUID(),
     date: localDay(),
     position,
     cardioMode,
@@ -38,7 +41,7 @@ export function saveDraft(draft: WorkoutDraft | null): void {
 export function loadDraft(): WorkoutDraft | null {
   try {
     const draft = JSON.parse(localStorage.getItem(KEY) ?? 'null') as WorkoutDraft | null;
-    if (!draft || !isValidPosition(draft.position) || !draft.timer?.phases) return null;
+    if (!draft || !isValidPosition(draft.position) || !draft.timer?.phases || !draft.id) return null;
     return { ...draft, timer: { ...draft.timer, endsAt: null } };
   } catch {
     return null;
@@ -62,6 +65,7 @@ export function draftToSession(draft: WorkoutDraft): WorkoutSession {
   const minutes = Math.round((draft.timer.workedMs['5'] ?? 0) / 6000) / 10;
   return {
     ...emptySession(draft.position),
+    id: draft.id,
     date: draft.date,
     reps: draft.reps,
     cardio: draft.cardioMode && minutes >= 0.5 ? { mode: draft.cardioMode, minutes } : null,
