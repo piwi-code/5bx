@@ -40,7 +40,9 @@ function isSettings(s: AppSettings | null | undefined): boolean {
     isTimestamp(s.levelSince) &&
     Array.isArray(s.dismissed) &&
     (s.cardioMode === null || CARDIO_MODES.includes(s.cardioMode)) &&
-    typeof s.sound === 'boolean'
+    typeof s.sound === 'boolean' &&
+    // Missing from backups made before this setting existed.
+    (s.gapSec === undefined || (isAmount(s.gapSec) && s.gapSec <= 300))
   );
 }
 

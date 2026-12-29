@@ -62,7 +62,8 @@ export const App: React.FC = () => {
       repo.getSettings(),
       repo.getSessions(),
     ]);
-    setSettings(loadedSettings ?? DEFAULT_SETTINGS);
+    // Defaults fill in settings added since this device last saved.
+    setSettings({ ...DEFAULT_SETTINGS, ...loadedSettings });
     setSessions(loadedSessions);
   };
 
@@ -208,7 +209,7 @@ export const App: React.FC = () => {
               unlockAudio();
               setActivity({
                 kind: 'workout',
-                draft: newDraft(settings.position, settings.cardioMode),
+                draft: newDraft(settings),
               });
             }}
             onQuickLog={() =>

@@ -1,7 +1,7 @@
 import React from 'react';
 
-export const HowTo: React.FC<{ text: string }> = ({ text }) => (
-  <details>
+export const HowTo: React.FC<{ text: string; startOpen?: boolean }> = ({ text, startOpen }) => (
+  <details open={startOpen}>
     <summary className="cursor-pointer py-2 text-sm font-semibold text-gold-400">
       How to do it
     </summary>

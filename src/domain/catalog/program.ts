@@ -25,6 +25,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   dismissed: [],
   cardioMode: 'indoor',
   sound: true,
+  gapSec: 30,
 };
 
 export function levelCount(chart: Chart): number {

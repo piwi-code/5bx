@@ -10,7 +10,7 @@ import { HowTo } from '../components/HowTo';
 import { RepInput } from '../components/RepInput';
 import { clock, positionLabel } from '../format';
 import { playCue, unlockAudio } from './cues';
-import { draftToSession, saveDraft, WorkoutDraft } from './draft';
+import { advance, draftToSession, saveDraft, WorkoutDraft } from './draft';
 import { useWakeLock } from './useWakeLock';
 
 export const WorkoutView: React.FC<{
@@ -27,7 +27,7 @@ export const WorkoutView: React.FC<{
   const seconds = Math.ceil(timer.remainingMs / 1000);
   const phase = timer.phases[Math.min(timer.index, timer.phases.length - 1)];
   const updateTimer = (fn: (t: TimerState, now: number) => TimerState) =>
-    setDraft((d) => ({ ...d, timer: fn(d.timer, Date.now()) }));
+    setDraft((d) => advance(d, fn(d.timer, Date.now())));
 
   useWakeLock(running);
 
@@ -86,10 +86,11 @@ export const WorkoutView: React.FC<{
   const prep = phase.kind === 'prep';
   const current = !prep && phase.slot !== '5' ? phase.slot : null;
   const earlier = STRENGTH_SLOTS.filter((slot) => slot < phase.slot).reverse();
-  const repInput = (slot: StrengthSlot) => (
+  const repInput = (slot: StrengthSlot, preset?: number) => (
     <RepInput
       label={nameOf(slot)}
       target={targetOf(slot)}
+      preset={preset}
       value={reps[slot]}
       onChange={(v) => setDraft((d) => ({ ...d, reps: { ...d.reps, [slot]: v } }))}
     />
@@ -152,14 +153,15 @@ export const WorkoutView: React.FC<{
       </div>
 
       <div className="card">
-        <HowTo key={phase.slot} text={describe(phase.slot)} />
+        <HowTo key={phase.slot} startOpen text={describe(phase.slot)} />
       </div>
 
       {/* Keyed by slot so nothing carries over from one exercise to the next. */}
       {current && (
         <section key={current} className="card space-y-3">
           <h2 className="text-sm font-semibold">Reps done</h2>
-          {repInput(current)}
+          {repInput(current, targetOf(current))}
+          <p className="text-xs text-navy-200">Only change this if you miss or beat the target.</p>
         </section>
       )}
 

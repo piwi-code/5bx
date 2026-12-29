@@ -65,4 +65,6 @@ export interface AppSettings {
   dismissed: UnlockTrigger[];
   cardioMode: CardioMode | null;
   sound: boolean;
+  /** Seconds between exercises. */
+  gapSec: number;
 }

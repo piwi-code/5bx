@@ -1,4 +1,4 @@
-import { CardioMode, Position, Reps, WorkoutSession } from '../../domain/models/types';
+import { AppSettings, CardioMode, Position, Reps, WorkoutSession } from '../../domain/models/types';
 import { findChart, isValidPosition } from '../../domain/catalog/program';
 import { localDay } from '../../domain/engine/dates';
 import { buildPhases, startTimer, TimerState } from '../../domain/engine/timer';
@@ -17,15 +17,28 @@ export interface WorkoutDraft {
 const KEY = '5bx-draft';
 export const EMPTY_REPS: Reps = { '1': null, '2': null, '3': null, '4': null };
 
-export function newDraft(position: Position, cardioMode: CardioMode | null): WorkoutDraft {
+export function newDraft({ position, cardioMode, gapSec }: AppSettings): WorkoutDraft {
+  const phases = buildPhases(findChart(position.chartId), cardioMode !== null, gapSec);
   return {
     id: crypto.randomUUID(),
     date: localDay(),
     position,
     cardioMode,
     reps: EMPTY_REPS,
-    timer: startTimer(buildPhases(findChart(position.chartId), cardioMode !== null), Date.now()),
+    timer: startTimer(phases, Date.now()),
   };
+}
+
+/** Applies a timer change, assuming the target was hit in any exercise it completes. */
+export function advance(draft: WorkoutDraft, timer: TimerState): WorkoutDraft {
+  const reps = { ...draft.reps };
+  const chart = findChart(draft.position.chartId);
+  for (const { kind, slot } of timer.phases.slice(draft.timer.index, timer.index)) {
+    if (kind === 'work' && slot !== '5') {
+      reps[slot] ??= chart.slots[slot].targets[draft.position.level - 1];
+    }
+  }
+  return { ...draft, reps, timer };
 }
 
 export function saveDraft(draft: WorkoutDraft | null): void {
@@ -41,7 +54,8 @@ export function saveDraft(draft: WorkoutDraft | null): void {
 export function loadDraft(): WorkoutDraft | null {
   try {
     const draft = JSON.parse(localStorage.getItem(KEY) ?? 'null') as WorkoutDraft | null;
-    if (!draft || !isValidPosition(draft.position) || !draft.timer?.phases || !draft.id) return null;
+    if (!draft || !isValidPosition(draft.position) || !draft.timer?.phases || !draft.id)
+      return null;
     return { ...draft, timer: { ...draft.timer, endsAt: null } };
   } catch {
     return null;

@@ -1,6 +1,7 @@
 import { Chart, SlotId, STRENGTH_SLOTS } from '../models/types';
 
-export const PREP_MS = 5000;
+/** Longest lead-in before the first exercise, when there is nothing to recover from. */
+export const MAX_LEAD_IN_SEC = 10;
 
 export interface Phase {
   kind: 'prep' | 'work';
@@ -20,10 +21,14 @@ export interface TimerState {
   workedMs: Partial<Record<SlotId, number>>;
 }
 
-export function buildPhases(chart: Chart, withCardio: boolean): Phase[] {
+export function buildPhases(chart: Chart, withCardio: boolean, gapSec: number): Phase[] {
   const slots: SlotId[] = withCardio ? [...STRENGTH_SLOTS, '5'] : STRENGTH_SLOTS;
-  return slots.flatMap((slot): Phase[] => [
-    { kind: 'prep', slot, durationMs: PREP_MS },
+  return slots.flatMap((slot, i): Phase[] => [
+    {
+      kind: 'prep',
+      slot,
+      durationMs: 1000 * (i === 0 ? Math.min(gapSec, MAX_LEAD_IN_SEC) : gapSec),
+    },
     { kind: 'work', slot, durationMs: chart.slots[slot].durationSec * 1000 },
   ]);
 }

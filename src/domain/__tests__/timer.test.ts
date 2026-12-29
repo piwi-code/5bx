@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHARTS } from '../catalog/program';
 import { buildPhases, isFinished, pause, resume, skip, startTimer, tick } from '../engine/timer';
 
-const start = (cardio = true) => startTimer(buildPhases(CHARTS[0], cardio), 0);
+const start = (cardio = true) => startTimer(buildPhases(CHARTS[0], cardio, 5), 0);
 
 describe('timer', () => {
   it('runs 11 minutes of work plus five 5s prep gaps', () => {
@@ -34,6 +34,11 @@ describe('timer', () => {
 
   it('does not skip twice when a phase expires as skip is pressed', () => {
     expect(skip(start(), 5000).index).toBe(1);
+  });
+
+  it('uses the chosen gap between slots, with a shorter lead-in', () => {
+    const gaps = buildPhases(CHARTS[0], true, 30).filter((p) => p.kind === 'prep');
+    expect(gaps.map((p) => p.durationMs)).toEqual([10e3, 30e3, 30e3, 30e3, 30e3]);
   });
 
   it('can leave cardio out', () => {
