@@ -1,0 +1,69 @@
+import { CardioMode, Position, Reps, WorkoutSession } from '../../domain/models/types';
+import { findChart, isValidPosition } from '../../domain/catalog/program';
+import { localDay } from '../../domain/engine/dates';
+import { buildPhases, startTimer, TimerState } from '../../domain/engine/timer';
+
+/** A guided session in progress. Kept in localStorage so a reload doesn't lose it. */
+export interface WorkoutDraft {
+  date: string;
+  position: Position;
+  cardioMode: CardioMode | null;
+  reps: Reps;
+  timer: TimerState;
+}
+
+const KEY = '5bx-draft';
+export const EMPTY_REPS: Reps = { '1': null, '2': null, '3': null, '4': null };
+
+export function newDraft(position: Position, cardioMode: CardioMode | null): WorkoutDraft {
+  return {
+    date: localDay(),
+    position,
+    cardioMode,
+    reps: EMPTY_REPS,
+    timer: startTimer(buildPhases(findChart(position.chartId), cardioMode !== null), Date.now()),
+  };
+}
+
+export function saveDraft(draft: WorkoutDraft | null): void {
+  try {
+    if (draft) localStorage.setItem(KEY, JSON.stringify(draft));
+    else localStorage.removeItem(KEY);
+  } catch {
+    // Storage unavailable: the session still works, it just won't survive a reload.
+  }
+}
+
+/** Comes back paused where it was last saved. */
+export function loadDraft(): WorkoutDraft | null {
+  try {
+    const draft = JSON.parse(localStorage.getItem(KEY) ?? 'null') as WorkoutDraft | null;
+    if (!draft || !isValidPosition(draft.position) || !draft.timer?.phases) return null;
+    return { ...draft, timer: { ...draft.timer, endsAt: null } };
+  } catch {
+    return null;
+  }
+}
+
+export function emptySession(position: Position): WorkoutSession {
+  return {
+    id: crypto.randomUUID(),
+    date: localDay(),
+    loggedAt: new Date().toISOString(),
+    chartId: position.chartId,
+    level: position.level,
+    reps: EMPTY_REPS,
+    cardio: null,
+  };
+}
+
+export function draftToSession(draft: WorkoutDraft): WorkoutSession {
+  // One decimal place; a cardio slot skipped within seconds counts as not done.
+  const minutes = Math.round((draft.timer.workedMs['5'] ?? 0) / 6000) / 10;
+  return {
+    ...emptySession(draft.position),
+    date: draft.date,
+    reps: draft.reps,
+    cardio: draft.cardioMode && minutes >= 0.5 ? { mode: draft.cardioMode, minutes } : null,
+  };
+}

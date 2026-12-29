@@ -4,13 +4,22 @@ A local-first Progressive Web App for tracking the 5BX exercise plan. It runs en
 
 **Live app:** https://piwi-code.github.io/5bx/
 
-> **Status: skeleton.** Navigation, storage and backup are in place. The exercises, progression rules and session tracking are still to be built from the design document.
+## Features
+
+- Guided 11-minute session: a timer for each slot, 5-second gaps, chimes, pause and skip. A reload resumes it, paused.
+- Quick log for entering or back-dating a session, with editing and deletion from Progress
+- 3 charts of 8 levels, with an optional level-up offer (all targets hit, 7 days in a row, or 14 sessions)
+- Optional cardio: indoor, run or skipping rope
+- Works offline once loaded
 
 ## Structure
 
 - `src/domain/`: pure TypeScript models and rules, with no UI or storage imports
 - `src/data/`: repository interface, IndexedDB (Dexie) adapter and backup validation
 - `src/ui/`: React and Tailwind views
+- `docs/`: [design specification](docs/DESIGN.md) and [decisions on what it leaves open](docs/DECISIONS.md)
+
+To add a chart, append it to `src/domain/catalog/program.json`.
 
 ## Development
 

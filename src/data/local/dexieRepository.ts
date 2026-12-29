@@ -26,7 +26,9 @@ export class DexieWorkoutRepository implements IWorkoutRepository {
 
   async getSessions() {
     const sessions = await this.db.sessions.toArray();
-    return sessions.sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+    return sessions.sort(
+      (a, b) => b.date.localeCompare(a.date) || b.loggedAt.localeCompare(a.loggedAt)
+    );
   }
 
   async saveSession(session: WorkoutSession) {

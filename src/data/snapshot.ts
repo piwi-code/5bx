@@ -1,4 +1,49 @@
+import {
+  AppSettings,
+  CARDIO_MODES,
+  CardioLog,
+  STRENGTH_SLOTS,
+  WorkoutSession,
+} from '../domain/models/types';
+import { isValidPosition } from '../domain/catalog/program';
 import { AppDataSnapshot } from './interfaces/repositories';
+
+const isAmount = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+const isTimestamp = (v: unknown) => typeof v === 'string' && !Number.isNaN(Date.parse(v));
+
+function isCardio(c: CardioLog | null): boolean {
+  if (c === null) return true;
+  return (
+    CARDIO_MODES.includes(c?.mode) &&
+    [c.minutes, c.km, c.steps, c.skips].every((v) => v === undefined || isAmount(v))
+  );
+}
+
+function isSession(s: WorkoutSession): boolean {
+  return (
+    typeof s?.id === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(s.date) &&
+    isTimestamp(s.date) &&
+    isTimestamp(s.loggedAt) &&
+    isValidPosition(s) &&
+    STRENGTH_SLOTS.every((slot) => s.reps?.[slot] === null || isAmount(s.reps?.[slot])) &&
+    isCardio(s.cardio) &&
+    (s.notes === undefined || typeof s.notes === 'string')
+  );
+}
+
+function isSettings(s: AppSettings | null | undefined): boolean {
+  if (s === null) return true;
+  return (
+    s?.id === 'default' &&
+    isValidPosition(s.position) &&
+    isValidPosition(s.highest) &&
+    isTimestamp(s.levelSince) &&
+    Array.isArray(s.dismissed) &&
+    (s.cardioMode === null || CARDIO_MODES.includes(s.cardioMode)) &&
+    typeof s.sound === 'boolean'
+  );
+}
 
 /** Parses a backup file, throwing a user-readable error if it isn't usable. */
 export function parseSnapshot(json: string): AppDataSnapshot {
@@ -12,15 +57,12 @@ export function parseSnapshot(json: string): AppDataSnapshot {
   if (data.version !== 1) {
     throw new Error('That backup was made by a different version of the app.');
   }
-  const validSessions =
-    Array.isArray(data.sessions) &&
-    data.sessions.every(
-      (s) =>
-        typeof s?.id === 'string' &&
-        typeof s.date === 'string' &&
-        !Number.isNaN(Date.parse(s.date))
-    );
-  const validSettings = data.settings === null || data.settings?.id === 'default';
-  if (!validSessions || !validSettings) throw new Error('That backup is damaged.');
+  if (
+    !Array.isArray(data.sessions) ||
+    !data.sessions.every(isSession) ||
+    !isSettings(data.settings)
+  ) {
+    throw new Error('That backup is damaged.');
+  }
   return data as AppDataSnapshot;
 }

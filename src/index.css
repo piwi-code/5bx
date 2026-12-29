@@ -2,8 +2,29 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-gold-400;
+  }
+}
+
 @layer components {
   .card {
-    @apply rounded-2xl border border-navy-800 bg-navy-900 p-5;
+    @apply rounded-2xl border border-navy-800 bg-navy-900 p-4 sm:p-5;
+  }
+  .btn {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply btn bg-gold-500 text-navy-950 hover:bg-gold-400;
+  }
+  .btn-secondary {
+    @apply btn border border-navy-700 text-white hover:bg-navy-800;
+  }
+  .field {
+    @apply min-h-[44px] w-full rounded-xl border border-navy-700 bg-navy-950 px-3 py-2 text-base text-white;
   }
 }

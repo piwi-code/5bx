@@ -1,9 +1,14 @@
 import React, { useState } from 'react';
 import { Download, Upload } from 'lucide-react';
+import { AppSettings } from '../../domain/models/types';
 import { useWorkoutRepository } from '../../data/context/RepositoryContext';
 import { parseSnapshot } from '../../data/snapshot';
 
-export const SettingsView: React.FC = () => {
+export const SettingsView: React.FC<{
+  settings: AppSettings;
+  onSettings: (settings: AppSettings) => void;
+  onImported: () => Promise<void>;
+}> = ({ settings, onSettings, onImported }) => {
   const repo = useWorkoutRepository();
   const [message, setMessage] = useState('');
 
@@ -37,6 +42,7 @@ export const SettingsView: React.FC = () => {
         )
       ) {
         await repo.importSnapshot(snapshot);
+        await onImported();
         setMessage(`Backup restored (sessions: ${count}).`);
       }
     } catch (err) {
@@ -47,32 +53,46 @@ export const SettingsView: React.FC = () => {
   };
 
   return (
-    <section className="card">
-      <h2 className="text-xl font-bold">Backup</h2>
-      <p className="mt-1 text-sm text-navy-200">
-        Your data is stored only in this browser. Export a backup to keep it safe or
-        move it to another device.
-      </p>
-      <div className="mt-4 flex flex-wrap gap-3">
-        <button
-          onClick={handleExport}
-          className="inline-flex items-center gap-2 rounded-xl bg-gold-500 px-4 py-3 text-sm font-bold text-navy-950 hover:bg-gold-400"
-        >
-          <Download className="h-4 w-4" aria-hidden /> Export
-        </button>
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-navy-700 px-4 py-3 text-sm font-bold focus-within:ring-2 focus-within:ring-gold-500 hover:bg-navy-800">
-          <Upload className="h-4 w-4" aria-hidden /> Import
-          <input
-            type="file"
-            accept="application/json,.json"
-            onChange={handleImport}
-            className="sr-only"
-          />
-        </label>
-      </div>
-      <p role="status" className="mt-4 text-sm text-gold-400">
-        {message}
-      </p>
-    </section>
+    <div className="space-y-4">
+      <label className="card flex cursor-pointer items-center justify-between gap-3">
+        <span>
+          <span className="block font-bold">Timer sounds</span>
+          <span className="text-sm text-navy-200">Chimes at the start and end of each slot</span>
+        </span>
+        <input
+          type="checkbox"
+          className="h-6 w-6 accent-gold-500"
+          checked={settings.sound}
+          onChange={(e) => onSettings({ ...settings, sound: e.target.checked })}
+        />
+      </label>
+      <section className="card">
+        <h2 className="text-xl font-bold">Backup</h2>
+        <p className="mt-1 text-sm text-navy-200">
+          Your data is stored only in this browser. Export a backup to keep it safe or
+          move it to another device.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <button
+            onClick={handleExport}
+            className="btn-primary"
+          >
+            <Download className="h-4 w-4" aria-hidden /> Export
+          </button>
+          <label className="btn-secondary cursor-pointer focus-within:ring-2 focus-within:ring-gold-400">
+            <Upload className="h-4 w-4" aria-hidden /> Import
+            <input
+              type="file"
+              accept="application/json,.json"
+              onChange={handleImport}
+              className="sr-only"
+            />
+          </label>
+        </div>
+        <p role="status" className="mt-4 text-sm text-gold-400">
+          {message}
+        </p>
+      </section>
+    </div>
   );
 };
