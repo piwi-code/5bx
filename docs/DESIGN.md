@@ -93,12 +93,12 @@ Include a built-in **guided session timer** with:
           "name": "McGill Curl-Up",
           "durationSec": 60,
           "description": "Lie on your back with one knee bent and the other straight. Slide hands flat under your lower back arch. Lift head and shoulders slightly (no neck pulling), hold 2–3s, lower. Switch bent leg halfway.",
-          "targets": [6, 8, 10, 12, 14, 16, 18, 20]
+          "targets": [5, 6, 7, 8, 9, 10, 11, 12]
         },
         "3": {
-          "name": "Bird-Dog",
+          "name": "Marching Glute Bridge",
           "durationSec": 60,
-          "description": "On hands and knees with a flat back. Extend right arm forward and left leg straight back without twisting hips or arching back. Pause 1s, return smoothly, switch sides.",
+          "description": "Lift into a glute bridge and stay up. Raise one foot a few inches off the floor, pause 1s, lower it, then switch sides. Keep hips high and level; if they sag, lower and reset. Each foot lift is one rep.",
           "targets": [6, 8, 10, 12, 14, 16, 18, 20]
         },
         "4": {
@@ -129,10 +129,10 @@ Include a built-in **guided session timer** with:
           "targets": [4, 6, 8, 10, 12, 14, 16, 18]
         },
         "2": {
-          "name": "Slow Bicycle Crunch",
+          "name": "Straight-Leg Dead Bug",
           "durationSec": 60,
-          "description": "Lie on back, knees bent at 90° in the air. Slowly extend one leg while gently rotating opposite shoulder toward the bent knee. Keep lower back pressed down.",
-          "targets": [8, 10, 12, 14, 16, 18, 20, 24]
+          "description": "Lie on your back, arms up, knees bent at 90° in the air. Press lower back gently into the floor. Slowly reach one arm overhead while straightening the opposite leg to hover just above the floor. Hold 2s, breathing out, then return and switch sides. If your back lifts, keep the leg higher.",
+          "targets": [5, 6, 7, 8, 9, 10, 11, 12]
         },
         "3": {
           "name": "Single-Leg Glute Bridge",

@@ -11,3 +11,9 @@ How the app interprets points that [DESIGN.md](DESIGN.md) leaves open.
 - **Cardio has no level of its own.** Its instructions follow the current chart.
 - **Unentered reps stay blank** in the end-of-session review rather than defaulting to the target, so a level-up is never triggered by accident.
 - **The 5-second gaps are extra**, so a guided session with cardio lasts 11:25.
+
+## Exercise changes from the original spec
+
+- **Chart 2 core, McGill Curl-Up:** targets are now 5 to 12 instead of 6 to 20. That allows about 5 seconds a rep at Level 8, enough for the 2–3 second hold.
+- **Chart 2 glutes:** Marching Glute Bridge replaces Bird-Dog, which is mainly a core exercise. It also bridges the gap between Chart 1's Glute Bridge and Chart 3's Single-Leg Glute Bridge.
+- **Chart 3 core:** Straight-Leg Dead Bug replaces Slow Bicycle Crunch, which repeatedly bends and twists the spine. Targets are 5 to 12 to leave time for the 2 second hold.
