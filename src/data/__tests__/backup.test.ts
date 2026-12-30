@@ -13,8 +13,12 @@ const session = (id: string, date: string): WorkoutSession => ({
   level: 2,
   reps: { '1': 8, '2': 8, '3': 10, '4': null },
   times: { '1': 95, '2': 60, '3': 72, '4': null },
-  cardio: { mode: 'run', minutes: 20, km: 3.5 },
+  cardio: { mode: 'row', seconds: 350, metres: 1025 },
 });
+const oldCardio: WorkoutSession = {
+  ...session('old', '2026-01-01'),
+  cardio: { mode: 'run', minutes: 20, km: 3.5 },
+};
 const file = (over: object) =>
   JSON.stringify({ app: '5bx', version: 1, settings: null, sessions: [], ...over });
 
@@ -28,6 +32,7 @@ describe('backup', () => {
 
     await repo.deleteSession('a');
     await repo.saveSession(session('c', '2026-01-03'));
+    expect(() => parseSnapshot(file({ sessions: [oldCardio] }))).not.toThrow();
     await repo.importSnapshot(parseSnapshot(backup));
 
     expect(await repo.getSessions()).toEqual([

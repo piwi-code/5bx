@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { CHARTS, DEFAULT_SETTINGS, levelCount } from '../catalog/program';
+import { cardioTarget, CHARTS, DEFAULT_SETTINGS, levelCount } from '../catalog/program';
 import { currentStreak, longestStreak } from '../engine/dates';
 import {
+  cardioInTime,
   doneInTime,
   moveTo,
   nextPosition,
   pendingOffers,
   unlockProgress,
 } from '../engine/progression';
-import { STRENGTH_SLOTS, WorkoutSession } from '../models/types';
+import { CARDIO_MODES, STRENGTH_SLOTS, WorkoutSession } from '../models/types';
 
 const session = (day: number, over: Partial<WorkoutSession> = {}): WorkoutSession => ({
   id: `s${day}`,
@@ -29,6 +30,30 @@ describe('catalog', () => {
     for (const c of CHARTS)
       for (const s of STRENGTH_SLOTS) expect(c.slots[s].targets).toHaveLength(levelCount(c));
     expect(CHARTS.map(levelCount)).toEqual([8, 8, 8]);
+  });
+});
+
+describe('cardio', () => {
+  const speed = (chartId: number, level: number, mode: (typeof CARDIO_MODES)[number]) => {
+    const { amount, limitSec } = cardioTarget({ chartId, level }, mode);
+    return amount! / limitSec;
+  };
+  it('gets faster at every level, across chart boundaries too', () => {
+    for (const mode of CARDIO_MODES.filter((m) => m !== 'skip')) {
+      const speeds = CHARTS.flatMap((c) =>
+        Array.from({ length: levelCount(c) }, (_, i) => speed(c.chartId, i + 1, mode))
+      );
+      expect(speeds).toHaveLength(24);
+      speeds.slice(1).forEach((s, i) => expect(s).toBeGreaterThan(speeds[i]));
+    }
+  });
+  it('is on target only with enough distance inside the limit', () => {
+    const row = (metres: number, seconds?: number) =>
+      cardioInTime(session(1, { cardio: { mode: 'row', metres, seconds } }));
+    expect(row(1000, 360)).toBe(true);
+    expect(row(990, 300)).toBe(false);
+    expect(row(1100, 361)).toBe(false);
+    expect(row(1100)).toBe(false);
   });
 });
 

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CardioLog, CardioMode, STRENGTH_SLOTS, WorkoutSession } from '../../domain/models/types';
-import { findChart } from '../../domain/catalog/program';
+import { CARDIO_AMOUNTS, cardioTarget, findChart } from '../../domain/catalog/program';
 import { localDay } from '../../domain/engine/dates';
 import { hasStrengthWork } from '../../domain/engine/progression';
 import { useBackHandler } from '../backStack';
@@ -8,23 +8,29 @@ import { CardioPicker } from '../components/CardioPicker';
 import { useDialog } from '../components/DialogProvider';
 import { RepInput } from '../components/RepInput';
 import { EMPTY_TIMES } from '../workout/draft';
-import { positionLabel } from '../format';
+import { cardioSeconds, cardioTargetLabel, positionLabel } from '../format';
 
-type Metric = 'minutes' | 'km' | 'steps' | 'skips';
-const METRICS: Record<CardioMode, [Metric, string][]> = {
-  indoor: [
-    ['minutes', 'Minutes'],
-    ['steps', 'Steps'],
-  ],
-  run: [
-    ['minutes', 'Minutes'],
-    ['km', 'Kilometres'],
-  ],
-  skip: [
-    ['minutes', 'Active minutes'],
-    ['skips', 'Skips'],
-  ],
-};
+const NumberField: React.FC<{
+  label: string;
+  value: number | undefined;
+  onChange: (value: number | undefined) => void;
+}> = ({ label, value, onChange }) => (
+  <label className="space-y-1 text-sm text-navy-200">
+    <span>{label}</span>
+    <input
+      type="number"
+      inputMode="decimal"
+      min={0}
+      step="any"
+      className="field"
+      value={value ?? ''}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) =>
+        onChange(e.target.value === '' ? undefined : Math.max(0, Number(e.target.value)))
+      }
+    />
+  </label>
+);
 
 /** Quick Log and editing a past session. */
 export const LogView: React.FC<{
@@ -43,12 +49,19 @@ export const LogView: React.FC<{
   const patch = (p: Partial<WorkoutSession>) => setSession((s) => ({ ...s, ...p }));
 
   const pickCardio = (mode: CardioMode | null) => {
-    const next: CardioLog | null = mode && {
-      mode,
-      minutes: cardio?.minutes ?? chart.slots['5'].durationSec / 60,
-    };
-    patch({ cardio: next });
+    if (!mode) return patch({ cardio: null });
+    const { amount, limitSec } = cardioTarget(session, mode);
+    patch({ cardio: { mode, seconds: limitSec, [CARDIO_AMOUNTS[mode].key]: amount ?? undefined } });
   };
+  const patchCardio = (p: Partial<CardioLog>) =>
+    setSession((s) => ({ ...s, cardio: s.cardio && { ...s.cardio, ...p } }));
+
+  const seconds = cardio ? cardioSeconds(cardio) : undefined;
+  const setCardioTime = (min = 0, sec = 0) =>
+    patchCardio({
+      seconds: Math.round(min) * 60 + Math.min(59, Math.round(sec)),
+      minutes: undefined,
+    });
 
   const times = session.times ?? EMPTY_TIMES;
   const hasBlanks = STRENGTH_SLOTS.some((s) => session.reps[s] === null || times[s] === null);
@@ -77,7 +90,9 @@ export const LogView: React.FC<{
   useBackHandler(true, cancel);
 
   const save = async () => {
-    const cardioDone = !!cardio && METRICS[cardio.mode].some(([key]) => (cardio[key] ?? 0) > 0);
+    const cardioDone =
+      !!cardio &&
+      ((cardioSeconds(cardio) ?? 0) > 0 || (cardio[CARDIO_AMOUNTS[cardio.mode].key] ?? 0) > 0);
     if (!session.date || session.date > localDay()) {
       return setError('Choose a date that is not in the future.');
     }
@@ -166,30 +181,30 @@ export const LogView: React.FC<{
         <h2 className="text-sm font-semibold">Cardio</h2>
         <CardioPicker value={cardio?.mode ?? null} onChange={pickCardio} />
         {cardio && (
-          <div className="grid grid-cols-2 gap-3">
-            {METRICS[cardio.mode].map(([key, label]) => (
-              <label key={key} className="space-y-1 text-sm text-navy-200">
-                <span>{label}</span>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  step="any"
-                  className="field"
-                  value={cardio[key] ?? ''}
-                  onChange={(e) =>
-                    patch({
-                      cardio: {
-                        ...cardio,
-                        [key]:
-                          e.target.value === '' ? undefined : Math.max(0, Number(e.target.value)),
-                      },
-                    })
-                  }
+          <>
+            <p className="text-sm text-navy-200">
+              Target: {cardioTargetLabel(session, cardio.mode)}
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <NumberField
+                label={CARDIO_AMOUNTS[cardio.mode].label}
+                value={cardio[CARDIO_AMOUNTS[cardio.mode].key]}
+                onChange={(v) => patchCardio({ [CARDIO_AMOUNTS[cardio.mode].key]: v })}
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <NumberField
+                  label="Min"
+                  value={seconds === undefined ? undefined : Math.floor(seconds / 60)}
+                  onChange={(v) => setCardioTime(v, seconds === undefined ? 0 : seconds % 60)}
                 />
-              </label>
-            ))}
-          </div>
+                <NumberField
+                  label="Sec"
+                  value={seconds === undefined ? undefined : seconds % 60}
+                  onChange={(v) => setCardioTime(Math.floor((seconds ?? 0) / 60), v)}
+                />
+              </div>
+            </div>
+          </>
         )}
       </section>
 

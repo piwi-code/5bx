@@ -1,5 +1,6 @@
 import {
   AppSettings,
+  CardioLog,
   CardioMode,
   Position,
   Reps,
@@ -7,7 +8,12 @@ import {
   Times,
   WorkoutSession,
 } from '../../domain/models/types';
-import { findChart, isValidPosition } from '../../domain/catalog/program';
+import {
+  CARDIO_AMOUNTS,
+  cardioTarget,
+  findChart,
+  isValidPosition,
+} from '../../domain/catalog/program';
 import { localDay } from '../../domain/engine/dates';
 import { buildPhases, startTimer, TimerState } from '../../domain/engine/timer';
 
@@ -19,36 +25,44 @@ export interface WorkoutDraft {
   position: Position;
   cardioMode: CardioMode | null;
   reps: Reps;
+  cardioAmount: number | null;
   timer: TimerState;
 }
 
 const KEY = '5bx-draft';
+const MIN_CARDIO_SEC = 30;
 export const EMPTY_REPS: Reps = { '1': null, '2': null, '3': null, '4': null };
 
 export const EMPTY_TIMES: Times = { '1': null, '2': null, '3': null, '4': null };
 
 export function newDraft({ position, cardioMode, gapSec }: AppSettings): WorkoutDraft {
-  const phases = buildPhases(findChart(position.chartId), cardioMode !== null, gapSec);
+  const cardio = cardioMode && cardioTarget(position, cardioMode);
+  const phases = buildPhases(findChart(position.chartId), cardio, gapSec);
   return {
     id: crypto.randomUUID(),
     date: localDay(),
     position,
     cardioMode,
     reps: EMPTY_REPS,
+    cardioAmount: null,
     timer: startTimer(phases, Date.now()),
   };
 }
 
-/** Applies a timer change, assuming the target was hit in any exercise it completes. */
+/** Applies a timer change, assuming the target was hit in anything it completes. */
 export function advance(draft: WorkoutDraft, timer: TimerState): WorkoutDraft {
   const reps = { ...draft.reps };
+  let { cardioAmount } = draft;
   const chart = findChart(draft.position.chartId);
   for (const { kind, slot } of timer.phases.slice(draft.timer.index, timer.index)) {
-    if (kind === 'work' && slot !== '5') {
+    if (kind !== 'work') continue;
+    if (slot === '5') {
+      if (draft.cardioMode) cardioAmount ??= cardioTarget(draft.position, draft.cardioMode).amount;
+    } else {
       reps[slot] ??= chart.slots[slot].targets[draft.position.level - 1];
     }
   }
-  return { ...draft, reps, timer };
+  return { ...draft, reps, cardioAmount, timer };
 }
 
 export function saveDraft(draft: WorkoutDraft | null): void {
@@ -86,8 +100,17 @@ export function emptySession(position: Position): WorkoutSession {
 }
 
 export function draftToSession(draft: WorkoutDraft): WorkoutSession {
-  // One decimal place; a cardio slot skipped within seconds counts as not done.
-  const minutes = Math.round((draft.timer.workedMs['5'] ?? 0) / 6000) / 10;
+  const { cardioMode } = draft;
+  const seconds = Math.round((draft.timer.workedMs['5'] ?? 0) / 1000);
+  // Skipping past cardio within seconds counts as not doing it.
+  const cardio: CardioLog | null =
+    cardioMode && seconds >= MIN_CARDIO_SEC
+      ? {
+          mode: cardioMode,
+          seconds,
+          [CARDIO_AMOUNTS[cardioMode].key]: draft.cardioAmount ?? undefined,
+        }
+      : null;
   const times = { ...EMPTY_TIMES };
   for (const slot of STRENGTH_SLOTS) {
     const worked = draft.timer.workedMs[slot];
@@ -99,6 +122,6 @@ export function draftToSession(draft: WorkoutDraft): WorkoutSession {
     date: draft.date,
     reps: draft.reps,
     times,
-    cardio: draft.cardioMode && minutes >= 0.5 ? { mode: draft.cardioMode, minutes } : null,
+    cardio,
   };
 }

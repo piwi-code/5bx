@@ -18,7 +18,7 @@ import {
   unlockProgress,
 } from '../../domain/engine/progression';
 import { ChartTable } from '../components/ChartTable';
-import { positionLabel } from '../format';
+import { cardioTargetLabel, positionLabel } from '../format';
 
 export const TodayView: React.FC<{
   settings: AppSettings;
@@ -33,6 +33,8 @@ export const TodayView: React.FC<{
   useEffect(() => setViewedId(position.chartId), [position.chartId]);
 
   const chart = findChart(viewedId);
+  // Other charts are previewed from their first level.
+  const viewedLevel = viewedId === position.chartId ? position.level : 1;
   const progress = unlockProgress(sessions, settings);
   const next = nextPosition(position);
   const doneToday = sessions.some((s) => s.date === localDay());
@@ -59,10 +61,15 @@ export const TodayView: React.FC<{
             ))}
           </div>
         </div>
-        <ChartTable chart={chart} position={position} onSelect={onSelectLevel} />
+        <ChartTable
+          chart={chart}
+          position={position}
+          cardioMode={cardioMode}
+          onSelect={onSelectLevel}
+        />
         <p className="mt-2 text-xs text-navy-200">
           {viewedId === position.chartId
-            ? 'Target reps. Tap any row to move to that level.'
+            ? 'Tap any row to move to that level.'
             : `You are on ${positionLabel(position)}. Tap any row to move there.`}
         </p>
       </section>
@@ -110,7 +117,6 @@ export const TodayView: React.FC<{
           <legend className="flex w-full items-center gap-3 py-3 text-sm">
             <span className="w-4 text-lg font-black text-gold-500">5</span>
             <span className="flex-1 font-semibold">Cardio, pick one (optional)</span>
-            <span className="shrink-0 text-navy-200">{chart.slots['5'].durationSec / 60} min</span>
           </legend>
           {[...CARDIO_MODES, null].map((mode) => (
             <label
@@ -129,8 +135,14 @@ export const TodayView: React.FC<{
                   {mode ? CARDIO_LABELS[mode] : 'No cardio'}
                 </span>
                 {mode && (
+                  <span className="block font-semibold text-gold-400">
+                    Level {viewedLevel}:{' '}
+                    {cardioTargetLabel({ chartId: viewedId, level: viewedLevel }, mode)}
+                  </span>
+                )}
+                {mode && (
                   <span className="leading-relaxed text-navy-200">
-                    {chart.slots['5'].modes[mode]}
+                    {chart.slots['5'].modes[mode].description}
                   </span>
                 )}
               </span>

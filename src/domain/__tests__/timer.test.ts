@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHARTS } from '../catalog/program';
 import { buildPhases, isFinished, pause, resume, skip, startTimer, tick } from '../engine/timer';
 
-const start = (cardio = true) => startTimer(buildPhases(CHARTS[0], cardio, 5), 0);
+const start = (cardio = true) => startTimer(buildPhases(CHARTS[0], cardio ? { amount: 1000, limitSec: 360 } : null, 5), 0);
 /** 5s gap, then the first exercise begins at 5000. */
 const working = (at: number) => tick(start(), at);
 
@@ -33,7 +33,7 @@ describe('timer', () => {
     expect(skip(resume(paused, 500_000), 502_000).workedMs['1']).toBe(132_000);
   });
 
-  it('ends after the last exercise, and cardio ends by itself', () => {
+  it('ends after the last exercise, with cardio also running until ended', () => {
     const run = (cardio: boolean) => {
       let s = start(cardio);
       for (let i = 0; i < 8; i++) s = skip(s, 0);
@@ -41,8 +41,18 @@ describe('timer', () => {
     };
     expect(isFinished(run(false))).toBe(true);
     const cardio = run(true);
-    expect(isFinished(tick(cardio, 5000 + 359_999))).toBe(false);
-    expect(isFinished(tick(cardio, 5000 + 360_000))).toBe(true);
+    const over = tick(cardio, 5000 + 400_000);
+    expect(over.remainingMs).toBe(-40_000);
+    const done = skip(over, 5000 + 400_000);
+    expect(isFinished(done)).toBe(true);
+    expect(done.workedMs['5']).toBe(400_000);
+  });
+
+  it('ends cardio by itself when there is no amount to reach', () => {
+    let s = startTimer(buildPhases(CHARTS[0], { amount: null, limitSec: 360 }, 5), 0);
+    for (let i = 0; i < 8; i++) s = skip(s, 0);
+    expect(isFinished(tick(s, 5000 + 359_999))).toBe(false);
+    expect(isFinished(tick(s, 5000 + 360_000))).toBe(true);
   });
 
   it('does not skip twice when a gap expires as skip is pressed', () => {
@@ -50,7 +60,7 @@ describe('timer', () => {
   });
 
   it('uses the chosen gap between slots, with a shorter lead-in', () => {
-    const gaps = buildPhases(CHARTS[0], true, 30).filter((p) => p.kind === 'prep');
+    const gaps = buildPhases(CHARTS[0], { amount: 1000, limitSec: 360 }, 30).filter((p) => p.kind === 'prep');
     expect(gaps.map((p) => p.durationMs)).toEqual([10e3, 30e3, 30e3, 30e3, 30e3]);
   });
 });

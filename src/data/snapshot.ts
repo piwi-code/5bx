@@ -15,7 +15,9 @@ function isCardio(c: CardioLog | null): boolean {
   if (c === null) return true;
   return (
     CARDIO_MODES.includes(c?.mode) &&
-    [c.minutes, c.km, c.steps, c.skips].every((v) => v === undefined || isAmount(v))
+    [c.seconds, c.minutes, c.metres, c.km, c.steps, c.skips].every(
+      (v) => v === undefined || isAmount(v)
+    )
   );
 }
 

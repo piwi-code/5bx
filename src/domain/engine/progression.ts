@@ -6,7 +6,14 @@ import {
   UnlockTrigger,
   WorkoutSession,
 } from '../models/types';
-import { CHARTS, findChart, isValidPosition, levelCount } from '../catalog/program';
+import {
+  CARDIO_AMOUNTS,
+  cardioTarget,
+  CHARTS,
+  findChart,
+  isValidPosition,
+  levelCount,
+} from '../catalog/program';
 import { longestStreak } from './dates';
 
 export const IN_TIME_TO_UNLOCK = 2;
@@ -39,6 +46,15 @@ export function doneInTime(s: WorkoutSession): boolean {
       (s.reps[slot] ?? 0) >= targets[s.level - 1] && (s.times?.[slot] ?? Infinity) <= durationSec
     );
   });
+}
+
+/** Cardio target reached in time. For interest only: it never affects the level. */
+export function cardioInTime(s: WorkoutSession): boolean {
+  if (!s.cardio) return false;
+  const { amount, limitSec } = cardioTarget(s, s.cardio.mode);
+  if (amount === null) return false;
+  const done = s.cardio[CARDIO_AMOUNTS[s.cardio.mode].key] ?? 0;
+  return done >= amount && (s.cardio.seconds ?? Infinity) <= limitSec;
 }
 
 export interface UnlockProgress {

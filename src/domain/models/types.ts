@@ -3,8 +3,8 @@ export type SlotId = StrengthSlot | '5';
 export const STRENGTH_SLOTS: StrengthSlot[] = ['1', '2', '3', '4'];
 
 /** 'skip' means skipping with a rope. Not doing cardio is a null CardioLog. */
-export type CardioMode = 'indoor' | 'run' | 'skip';
-export const CARDIO_MODES: CardioMode[] = ['indoor', 'run', 'skip'];
+export type CardioMode = 'indoor' | 'row' | 'run' | 'skip';
+export const CARDIO_MODES: CardioMode[] = ['indoor', 'row', 'run', 'skip'];
 
 export interface Exercise {
   name: string;
@@ -16,12 +16,20 @@ export interface Exercise {
   targets: number[];
 }
 
+/** An amount to reach within a time limit, one entry per level. */
+export interface CardioOption {
+  description: string;
+  /** In the unit given by CARDIO_AMOUNTS. Null means just keep going until time is up. */
+  targets: number[] | null;
+  limitsSec: number[];
+}
+
 export interface Chart {
   chartId: number;
   name: string;
   focus: string;
   slots: Record<StrengthSlot, Exercise> & {
-    '5': { durationSec: number; modes: Record<CardioMode, string> };
+    '5': { modes: Record<CardioMode, CardioOption> };
   };
 }
 
@@ -33,8 +41,12 @@ export interface Position {
 
 export interface CardioLog {
   mode: CardioMode;
+  seconds?: number;
+  /** Only on sessions logged before cardio was timed in seconds. */
   minutes?: number;
+  metres?: number;
   km?: number;
+  /** Left-foot landings, as in the original 5BX. */
   steps?: number;
   skips?: number;
 }

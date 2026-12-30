@@ -7,7 +7,7 @@ export interface Phase {
   kind: 'prep' | 'work';
   slot: SlotId;
   durationMs: number;
-  /** Runs past its limit until ended by hand, with remainingMs going negative. */
+  /** Runs past its limit until ended by hand, with remainingMs going negative. Set on work. */
   open?: boolean;
 }
 
@@ -23,8 +23,13 @@ export interface TimerState {
   workedMs: Partial<Record<SlotId, number>>;
 }
 
-export function buildPhases(chart: Chart, withCardio: boolean, gapSec: number): Phase[] {
-  const slots: SlotId[] = withCardio ? [...STRENGTH_SLOTS, '5'] : STRENGTH_SLOTS;
+/** Pass null to leave cardio out. Without an amount to reach, cardio ends when time is up. */
+export function buildPhases(
+  chart: Chart,
+  cardio: { amount: number | null; limitSec: number } | null,
+  gapSec: number
+): Phase[] {
+  const slots: SlotId[] = cardio ? [...STRENGTH_SLOTS, '5'] : STRENGTH_SLOTS;
   return slots.flatMap((slot, i): Phase[] => [
     {
       kind: 'prep',
@@ -34,8 +39,8 @@ export function buildPhases(chart: Chart, withCardio: boolean, gapSec: number): 
     {
       kind: 'work',
       slot,
-      durationMs: chart.slots[slot].durationSec * 1000,
-      open: slot !== '5',
+      durationMs: 1000 * (slot === '5' ? (cardio?.limitSec ?? 0) : chart.slots[slot].durationSec),
+      open: slot !== '5' || cardio?.amount !== null,
     },
   ]);
 }

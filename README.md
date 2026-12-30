@@ -9,7 +9,7 @@ A local-first Progressive Web App for tracking the 5BX exercise plan. It runs en
 - Guided session: fixed reps with a time limit per exercise, one tap when done, and overtime counted. Adjustable gaps, chimes and pause. A reload resumes it, paused.
 - Quick log for entering or back-dating a session, with editing and deletion from Progress
 - 3 charts of 8 levels, with an optional level-up offer (all four exercises in time twice running, 7 days in a row, or 14 sessions)
-- Optional cardio: indoor, run or skipping rope
+- Optional cardio: run on the spot, row or run outside with a target per level, or skip rope for time
 - Works offline once loaded
 
 ## Structure

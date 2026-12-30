@@ -1,7 +1,7 @@
 import React from 'react';
 import { STRENGTH_SLOTS, WorkoutSession } from '../../domain/models/types';
 import { currentStreak, dayNumber, localDay } from '../../domain/engine/dates';
-import { doneInTime, hasStrengthWork } from '../../domain/engine/progression';
+import { cardioInTime, doneInTime, hasStrengthWork } from '../../domain/engine/progression';
 import { cardioLabel, dayLabel, positionLabel, repsLabel, timesLabel } from '../format';
 
 export const ProgressView: React.FC<{
@@ -69,7 +69,12 @@ export const ProgressView: React.FC<{
                   {(hasStrengthWork(s) || incomplete) && <p>Reps {repsLabel(s.reps)}</p>}
                   {s.times && hasStrengthWork(s) && <p>Time {timesLabel(s.times)}</p>}
                   {doneInTime(s) && <p className="font-semibold text-gold-400">All in time</p>}
-                  {s.cardio && <p>{cardioLabel(s.cardio)}</p>}
+                  {s.cardio && (
+                    <p>
+                      {cardioLabel(s.cardio)}
+                      {cardioInTime(s) && <span className="text-gold-400"> (on target)</span>}
+                    </p>
+                  )}
                   {s.notes && <p className="mt-1 break-words italic">{s.notes}</p>}
                 </div>
                 <button

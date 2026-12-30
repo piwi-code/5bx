@@ -7,8 +7,11 @@ export const RepInput: React.FC<{
   value: number | null;
   /** Shown until a value is entered. */
   preset?: number;
+  noun?: string;
+  step?: number;
+  max?: number;
   onChange: (value: number | null) => void;
-}> = ({ label, target, value, preset, onChange }) => {
+}> = ({ label, target, value, preset, noun = 'Reps', step = 1, max = 999, onChange }) => {
   // Lets the box be emptied for typing without the preset jumping back in.
   const [cleared, setCleared] = useState(false);
   const shown = value ?? (cleared ? null : (preset ?? null));
@@ -17,9 +20,9 @@ export const RepInput: React.FC<{
       <button
         type="button"
         className="btn-secondary px-3"
-        aria-label={`One fewer: ${label}`}
+        aria-label={`${step === 1 ? 'One' : step} fewer: ${label}`}
         disabled={!shown}
-        onClick={() => onChange(Math.max(0, (shown ?? 0) - 1))}
+        onClick={() => onChange(Math.max(0, (shown ?? 0) - step))}
       >
         <Minus className="h-4 w-4" />
       </button>
@@ -27,10 +30,10 @@ export const RepInput: React.FC<{
         type="number"
         inputMode="numeric"
         min={0}
-        max={999}
+        max={max}
         placeholder="–"
-        aria-label={`Reps: ${label}`}
-        className="field !w-16 text-center font-bold tabular-nums"
+        aria-label={`${noun}: ${label}`}
+        className={`field ${max > 999 ? '!w-24' : '!w-16'} text-center font-bold tabular-nums`}
         value={shown ?? ''}
         onFocus={(e) => e.target.select()}
         onChange={(e) => {
@@ -38,15 +41,15 @@ export const RepInput: React.FC<{
           onChange(
             e.target.value === ''
               ? null
-              : Math.min(999, Math.max(0, Math.round(Number(e.target.value)))),
+              : Math.min(max, Math.max(0, Math.round(Number(e.target.value))))
           );
         }}
       />
       <button
         type="button"
         className="btn-secondary px-3"
-        aria-label={`One more: ${label}`}
-        onClick={() => onChange(Math.min(999, (shown ?? 0) + 1))}
+        aria-label={`${step === 1 ? 'One' : step} more: ${label}`}
+        onClick={() => onChange(Math.min(max, (shown ?? 0) + step))}
       >
         <Plus className="h-4 w-4" />
       </button>
@@ -56,7 +59,7 @@ export const RepInput: React.FC<{
         className={shown !== null && shown >= target ? 'btn-primary' : 'btn-secondary'}
         onClick={() => onChange(target)}
       >
-        Hit {target}
+        Hit {target.toLocaleString()}
       </button>
     </div>
   );

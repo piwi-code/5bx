@@ -1,14 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Pause, Play, SkipForward } from 'lucide-react';
 import { SlotId, STRENGTH_SLOTS, StrengthSlot } from '../../domain/models/types';
-import { CARDIO_LABELS, findChart, SLOT_LABELS } from '../../domain/catalog/program';
+import {
+  CARDIO_AMOUNTS,
+  CARDIO_LABELS,
+  cardioTarget,
+  findChart,
+  SLOT_LABELS,
+} from '../../domain/catalog/program';
 import { hasStrengthWork } from '../../domain/engine/progression';
 import { isFinished, pause, resume, skip, tick, TimerState } from '../../domain/engine/timer';
 import { useBackHandler } from '../backStack';
 import { useDialog } from '../components/DialogProvider';
 import { HowTo } from '../components/HowTo';
 import { RepInput } from '../components/RepInput';
-import { clock, minSec, positionLabel } from '../format';
+import { cardioTargetLabel, clock, minSec, positionLabel } from '../format';
 import { playCue, unlockAudio } from './cues';
 import { advance, draftToSession, saveDraft, WorkoutDraft } from './draft';
 import { useWakeLock } from './useWakeLock';
@@ -49,7 +55,7 @@ export const WorkoutView: React.FC<{
   }, [running]);
 
   // Once a second is enough to restore from.
-  useEffect(() => saveDraft(draft), [timer.index, running, seconds, reps]);
+  useEffect(() => saveDraft(draft), [timer.index, running, seconds, reps, draft.cardioAmount]);
 
   const lastIndex = useRef(timer.index);
   useEffect(() => {
@@ -95,10 +101,11 @@ export const WorkoutView: React.FC<{
   if (finished) return null;
 
   const chart = findChart(position.chartId);
-  const nameOf = (slot: SlotId) =>
-    slot === '5' ? CARDIO_LABELS[cardioMode ?? 'indoor'] : chart.slots[slot].name;
+  const mode = cardioMode ?? 'indoor';
+  const cardioGoal = cardioTarget(position, mode).amount;
+  const nameOf = (slot: SlotId) => (slot === '5' ? CARDIO_LABELS[mode] : chart.slots[slot].name);
   const describe = (slot: SlotId) =>
-    slot === '5' ? chart.slots['5'].modes[cardioMode ?? 'indoor'] : chart.slots[slot].description;
+    slot === '5' ? chart.slots['5'].modes[mode].description : chart.slots[slot].description;
   const targetOf = (slot: StrengthSlot) => chart.slots[slot].targets[position.level - 1];
 
   const prep = phase.kind === 'prep';
@@ -142,7 +149,7 @@ export const WorkoutView: React.FC<{
             : prep
               ? 'Get ready'
               : over
-                ? 'Over time, finish your reps'
+                ? 'Over time, finish your target'
                 : SLOT_LABELS[phase.slot]}
         </p>
         <h1 className="mt-1 text-2xl font-bold">{nameOf(phase.slot)}</h1>
@@ -152,7 +159,9 @@ export const WorkoutView: React.FC<{
         >
           {clock(timer.remainingMs)}
         </p>
-        {phase.slot !== '5' && (
+        {phase.slot === '5' ? (
+          <p className="text-lg font-bold">{cardioTargetLabel(position, mode)}</p>
+        ) : (
           <p className="text-lg">
             <strong>{targetOf(phase.slot)} reps</strong> in{' '}
             {minSec(chart.slots[phase.slot].durationSec)}
@@ -189,6 +198,22 @@ export const WorkoutView: React.FC<{
           <p className="text-xs text-navy-200">
             Only change this if you do more or fewer than the target.
           </p>
+        </section>
+      )}
+
+      {!prep && phase.slot === '5' && mode !== 'run' && cardioGoal !== null && (
+        <section className="card space-y-3">
+          <h2 className="text-sm font-semibold">{CARDIO_AMOUNTS[mode].label}</h2>
+          <RepInput
+            label={CARDIO_LABELS[mode]}
+            noun={CARDIO_AMOUNTS[mode].label}
+            target={cardioGoal}
+            preset={cardioGoal}
+            step={mode === 'row' ? 25 : 10}
+            max={9999}
+            value={draft.cardioAmount}
+            onChange={(cardioAmount) => setDraft((d) => ({ ...d, cardioAmount }))}
+          />
         </section>
       )}
 

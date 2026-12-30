@@ -14,7 +14,7 @@ Each daily session consists of 5 timed slots:
 2. **Slot 2 — Spine-Safe Core** (`60s`)
 3. **Slot 3 — Glutes & Posterior Chain** (`60s`)
 4. **Slot 4 — Upper Body Pushing** (`60s`)
-5. **Slot 5 — Cardio Conditioning** (`360s`, optional/decoupled mode: `indoor` | `run` | `skip`)
+5. **Slot 5 — Cardio Conditioning** (optional/decoupled mode: `indoor` | `row` | `run` | `skip`; an amount to reach within a time limit, `360s` except for the run)
 
 Include a built-in **guided session timer** with:
 - Countdown per slot, auto-transition (with optional audio/visual chime and 5s prep buffer between slots).
@@ -73,11 +73,27 @@ Include a built-in **guided session timer** with:
           "targets": [6, 8, 10, 12, 14, 16, 18, 20]
         },
         "5": {
-          "durationSec": 360,
           "modes": {
-            "indoor": "Brisk march in place (swing arms, drive knees gently). Target: total steps or full 6 min.",
-            "run": "Easy jog or run (track minutes / km).",
-            "skip": "30s easy skip / 30s march intervals (track active minutes or skips)."
+            "indoor": {
+              "description": "Brisk march in place. Swing your arms and drive your knees gently. Count each time your left foot lands.",
+              "targets": [300, 310, 320, 330, 340, 350, 360, 370],
+              "limitsSec": [360, 360, 360, 360, 360, 360, 360, 360]
+            },
+            "row": {
+              "description": "Steady rowing at about 20 to 22 strokes a minute. Push with your legs, lean back slightly, then pull to your ribs. Return in reverse: arms, body, legs. Keep your back straight and the resistance moderate.",
+              "targets": [1000, 1025, 1050, 1075, 1100, 1125, 1150, 1175],
+              "limitsSec": [360, 360, 360, 360, 360, 360, 360, 360]
+            },
+            "run": {
+              "description": "Easy jog, walking when you need to.",
+              "targets": [1.6, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6],
+              "limitsSec": [840, 825, 810, 795, 780, 765, 750, 735]
+            },
+            "skip": {
+              "description": "30s easy skipping, then 30s marching, for 6 minutes. Trips are fine; just start again.",
+              "targets": null,
+              "limitsSec": [360, 360, 360, 360, 360, 360, 360, 360]
+            }
           }
         }
       }
@@ -116,11 +132,27 @@ Include a built-in **guided session timer** with:
           "targets": [6, 8, 10, 12, 14, 16, 18, 20]
         },
         "5": {
-          "durationSec": 360,
           "modes": {
-            "indoor": "Light jog in place; every 30s do 4 slow alternating step-back lunges or high-knee marches.",
-            "run": "Steady moderate run (track minutes / km).",
-            "skip": "45s skip / 15s march intervals (track active minutes or skips)."
+            "indoor": {
+              "description": "Light jog in place; every 30s do 4 slow alternating step-back lunges or high-knee marches. Count each time your left foot lands.",
+              "targets": [380, 390, 400, 410, 420, 430, 440, 450],
+              "limitsSec": [360, 360, 360, 360, 360, 360, 360, 360]
+            },
+            "row": {
+              "description": "Firm, even rowing at 22 to 24 strokes a minute. Go faster by pushing harder with your legs, not by rushing the strokes. Take about twice as long to slide forward as to push back.",
+              "targets": [1200, 1225, 1250, 1275, 1300, 1325, 1350, 1375],
+              "limitsSec": [360, 360, 360, 360, 360, 360, 360, 360]
+            },
+            "run": {
+              "description": "Steady run at a pace you can hold the whole way.",
+              "targets": [1.6, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6],
+              "limitsSec": [720, 705, 690, 675, 660, 645, 630, 615]
+            },
+            "skip": {
+              "description": "45s skipping, then 15s marching, for 6 minutes.",
+              "targets": null,
+              "limitsSec": [360, 360, 360, 360, 360, 360, 360, 360]
+            }
           }
         }
       }
@@ -159,11 +191,27 @@ Include a built-in **guided session timer** with:
           "targets": [6, 8, 10, 12, 14, 16, 18, 20]
         },
         "5": {
-          "durationSec": 360,
           "modes": {
-            "indoor": "High-knee jog in place; every 30s do 5 jumping jacks or seal jacks.",
-            "run": "Progressive or brisk run (track minutes / km).",
-            "skip": "Continuous skipping or 50s skip / 10s rest (track active minutes or skips)."
+            "indoor": {
+              "description": "High-knee jog in place; every 30s do 5 jumping jacks or seal jacks. Count each time your left foot lands.",
+              "targets": [460, 470, 480, 490, 500, 510, 520, 530],
+              "limitsSec": [360, 360, 360, 360, 360, 360, 360, 360]
+            },
+            "row": {
+              "description": "Hard rowing at 24 to 28 strokes a minute. Start slightly slower than your target pace, settle in, then push the last minute. Ease off if your back starts to round.",
+              "targets": [1400, 1425, 1450, 1475, 1500, 1525, 1550, 1575],
+              "limitsSec": [360, 360, 360, 360, 360, 360, 360, 360]
+            },
+            "run": {
+              "description": "Brisk run. Start controlled and speed up towards the end.",
+              "targets": [1.6, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6, 1.6],
+              "limitsSec": [600, 585, 570, 555, 540, 525, 510, 495]
+            },
+            "skip": {
+              "description": "50s skipping, then 10s rest, for 6 minutes. Skip continuously if you can.",
+              "targets": null,
+              "limitsSec": [360, 360, 360, 360, 360, 360, 360, 360]
+            }
           }
         }
       }
